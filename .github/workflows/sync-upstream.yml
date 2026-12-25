@@ -1,0 +1,28 @@
+name: Sync RosePanel upstream
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rose-panel-sync-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'myapi666/rose-panel-bot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync main from the original fork parent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          parent=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.parent.full_name')
+          test "$parent" = 'mango0114/rose-panel-bot'
+          gh api --method POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch=main
