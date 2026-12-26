@@ -8,20 +8,20 @@ Responsive dual-column layout across phones, foldables, iPad, and desktop — ho
 ✨ **[v2.6.1](CHANGELOG.md) `/settop` Profile Banner · Comment-Reply Signature · Silent 1st-Link Hold & Local D1 AI Learner · Owner API Quota Board**
 
 [![Latest Release](https://img.shields.io/github/v/release/mango0114/rose-panel-bot?label=Release&logo=github&logoColor=white&labelColor=2E3136&color=A32952)](https://github.com/mango0114/rose-panel-bot/releases/latest)
-[![Stars](https://img.shields.io/github/stars/mango0114/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/mango0114/rose-panel-bot/stargazers)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-%40Rose202__bot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/Rose202_bot)
+[![Stars](https://img.shields.io/github/stars/myapi666/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/myapi666/rose-panel-bot/stargazers)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-%40meuxibot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/meuxibot)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-D96B27?logo=cloudflare&logoColor=white&labelColor=2E3136)](https://workers.cloudflare.com/)
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-2C82A9?logo=telegram&logoColor=white&labelColor=2E3136)](https://core.telegram.org/bots/webapps)
 [![License: MIT](https://img.shields.io/badge/License-MIT-525D73?labelColor=2E3136)](LICENSE)
 
 <p>
-  <a href="#sponsor"><img src="https://img.shields.io/badge/Support%20RosePanel-Free%20%26%20Open%20Source-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="Support RosePanel" /></a>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/Afdian-Sponsor%20Creator-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="Sponsor on Afdian" /></a>
+  <a href="#sponsor"><img src="https://img.shields.io/badge/Support-SoParse%20Edition-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="Support the SoParse Edition" /></a>
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/Afdian-SoParse%20Edition-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="Afdian · Support the SoParse Edition" /></a>
 </p>
 
 [🇨🇳 简体中文](README.md) · [🇭🇰 繁體中文](README_ZH_TW.md) · **🇺🇸 English**
 
-[Quick Deploy](#deploy) · [Beginner Guide (ZH)](docs/SETUP_GUIDE.md) · [Live Demo](https://t.me/Rose202_bot) · [Upgrade](#upgrade) · [Changelog](CHANGELOG.md) · [FAQ](#faq) · ❤️ [**Sponsors**](#sponsor)
+[Quick Deploy](#deploy) · [Beginner Guide (ZH)](docs/SETUP_GUIDE.md) · [Live Demo](https://t.me/meuxibot) · [Upgrade](#upgrade) · [Changelog](CHANGELOG.md) · [FAQ](#faq) · ❤️ [**Support the SoParse Edition**](#sponsor)
 
 </div>
 
@@ -266,48 +266,32 @@ Give each repository a distinct `name` and `database_name` in `wrangler.toml` (e
 ---
 
 <a id="sponsor"></a>
-## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> Support RosePanel
+## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> Support the SoParse Edition
 
 <div align="center">
 
 <sub>🌹 🌹 🌹</sub>
 
-RosePanel Bot is **100% free, open-source, and zero-telemetry**.<br />
-If it blocked Telegram spam for you or gave you a personal panel you enjoy, feel free to treat the author to a candy or AI compute credits 🍬
+SoParse receives donations through these links to maintain this edition. These donations do not go to the original author of RosePanel.
 
 <p>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/Afdian-Sponsor%20Creator-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="Sponsor on Afdian" /></a>
-  <img src="https://img.shields.io/badge/USDT-BEP20-2D8A68?style=for-the-badge&logo=tether&logoColor=white&labelColor=2E3136" alt="USDT BEP20" />
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/Afdian-SoParse%20Edition-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="Afdian · Support the SoParse Edition" /></a>
+  <a href="https://soparse.com/donate"><img src="https://img.shields.io/badge/SoParse-Donate-2D8A68?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="Donate to SoParse" /></a>
 </p>
 
-| Afdian (WeChat Pay / Alipay) | USDT (BNB Smart Chain / BEP20) | Alipay Password Red Packet |
-| :---: | :---: | :---: |
-| [**afdian.com/a/rose99**](https://afdian.com/a/rose99)<br /><sub>Monthly or one-time support<br />Leave a nickname for the Sponsors Wall</sub> | <img src="docs/assets/usdt-bep20.png" width="160" alt="USDT BEP20 QR Code" /><br /><code>0x4e93f3cbdd3f36c9c1d78cf89aa9d0e065dd5e7d</code> | Message [**@Rose202_bot**](https://t.me/Rose202_bot)<br /><sub>Send passcode + display name & note<br />Zero fee · Anonymous welcome</sub> |
-
-<sub>Before sending USDT, verify the network is <b>BEP20 (BNB Smart Chain)</b> and the address matches exactly; transfers on other networks or assets may be unrecoverable.<br />Starring the repo, sharing it, or opening helpful issues is equally appreciated!</sub>
+<sub>The SoParse donation page accepts WeChat Pay, Alipay, and USDT (TRC20).</sub>
 
 </div>
-
-<br />
-
-<details open>
-<summary><b>🏆 Sponsors Wall (Thank you to every supporter 🌸)</b></summary>
-
-| # | Sponsor | Amount | Note |
-| :---: | :---: | :---: | :--- |
-| 1 | Anonymous | ¥6.66 | 机器人很好用，感谢 (The bot works great, thanks!) |
-
-</details>
 
 ---
 
 ## <img src="docs/assets/stickers/star.webp" width="22" height="22" align="absmiddle" /> Star History
 
-<a href="https://www.star-history.com/#mango0114/rose-panel-bot&Date">
+<a href="https://www.star-history.com/#myapi666/rose-panel-bot&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date" width="100%" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date" width="100%" />
  </picture>
 </a>
 

@@ -8,20 +8,20 @@
 ✨ **[v2.6.1](CHANGELOG.md) `/settop` 頂部圖片橫幅 · 神評樓中樓互動簽名 · 首則外鏈靜默攔截與本地 D1 AI 自學習 · 站長 API 額度看板**
 
 [![最新版本](https://img.shields.io/github/v/release/mango0114/rose-panel-bot?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&logo=github&logoColor=white&labelColor=2E3136&color=A32952)](https://github.com/mango0114/rose-panel-bot/releases/latest)
-[![Stars](https://img.shields.io/github/stars/mango0114/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/mango0114/rose-panel-bot/stargazers)
-[![線上體驗](https://img.shields.io/badge/%E7%B7%9A%E4%B8%8A%E9%AB%94%E9%A9%97-%40Rose202__bot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/Rose202_bot)
+[![Stars](https://img.shields.io/github/stars/myapi666/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/myapi666/rose-panel-bot/stargazers)
+[![線上體驗](https://img.shields.io/badge/%E7%B7%9A%E4%B8%8A%E9%AB%94%E9%A9%97-%40meuxibot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/meuxibot)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-D96B27?logo=cloudflare&logoColor=white&labelColor=2E3136)](https://workers.cloudflare.com/)
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-2C82A9?logo=telegram&logoColor=white&labelColor=2E3136)](https://core.telegram.org/bots/webapps)
 [![License: MIT](https://img.shields.io/badge/License-MIT-525D73?labelColor=2E3136)](LICENSE)
 
 <p>
-  <a href="#sponsor"><img src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81%20RosePanel-%E5%85%8D%E8%B2%BB%E9%96%8B%E6%BA%90%20%C2%B7%20%E8%AB%8B%E4%BD%9C%E8%80%85%E5%90%83%E9%A1%86%E7%B3%96-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="支持 RosePanel" /></a>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/%E6%84%9B%E7%99%BC%E9%9B%BB-%E8%B4%8A%E5%8A%A9%E6%94%AF%E6%8C%81-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="愛發電贊助支持" /></a>
+  <a href="#sponsor"><img src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81-SoParse%20%E5%AE%A2%E8%A3%BD%E7%89%88-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="支持 SoParse 客製版" /></a>
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/%E6%84%9B%E7%99%BC%E9%9B%BB-SoParse%20%E5%AE%A2%E8%A3%BD%E7%89%88-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="愛發電 · 支持 SoParse 客製版" /></a>
 </p>
 
 [🇨🇳 简体中文](README.md) · **🇭🇰 繁體中文** · [🇺🇸 English](README_EN.md)
 
-[極簡部署](#deploy) · [零基礎教學](docs/SETUP_GUIDE_ZH_TW.md) · [線上體驗](https://t.me/Rose202_bot) · [老用戶升級](#upgrade) · [更新日誌](CHANGELOG.md) · [常見問題](#faq) · ❤️ [**贊助支持**](#sponsor)
+[極簡部署](#deploy) · [零基礎教學](docs/SETUP_GUIDE_ZH_TW.md) · [線上體驗](https://t.me/meuxibot) · [老用戶升級](#upgrade) · [更新日誌](CHANGELOG.md) · [常見問題](#faq) · ❤️ [**支持 SoParse 客製版**](#sponsor)
 
 </div>
 
@@ -208,38 +208,22 @@
 
 <a id="sponsor"></a>
 <a id="-贊助與支持"></a>
-## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> 支持 RosePanel
+## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> 支持 SoParse 客製版
 
 <div align="center">
 
 <sub>🌹 🌹 🌹</sub>
 
-RosePanel Bot **免費、開源、零資料收集**。<br />
-如果它幫你擋掉了惱人的 TG 廣告騷擾，或帶給你一塊稱心的個人面板，歡迎請作者吃顆糖 / 投餵一點 AI 算力 🍬
+以下連結僅用於支持 SoParse 客製版的維護，贊助款由 SoParse 收取，與 RosePanel 原作者無關。
 
 <p>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/%E6%84%9B%E7%99%BC%E9%9B%BB-%E8%AB%8B%E4%BD%9C%E8%80%85%E5%90%83%E9%A1%86%E7%B3%96-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="愛發電贊助" /></a>
-  <img src="https://img.shields.io/badge/USDT-BEP20-2D8A68?style=for-the-badge&logo=tether&logoColor=white&labelColor=2E3136" alt="USDT BEP20" />
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/%E6%84%9B%E7%99%BC%E9%9B%BB-SoParse%20%E5%AE%A2%E8%A3%BD%E7%89%88-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="愛發電 · 支持 SoParse 客製版" /></a>
+  <a href="https://soparse.com/donate"><img src="https://img.shields.io/badge/SoParse-%E6%89%93%E8%B3%9E%E9%A0%81-2D8A68?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="SoParse 打賞頁" /></a>
 </p>
 
-| 愛發電（微信 / 支付寶） | USDT（BNB Smart Chain / BEP20） | 支付寶口令紅包（零手續費） |
-| :---: | :---: | :---: |
-| [**afdian.com/a/rose99**](https://afdian.com/a/rose99)<br /><sub>按月贊助或一次性支持<br />留言暱稱即可上贊助牆</sub> | <img src="docs/assets/usdt-bep20.png" width="160" alt="USDT BEP20 收款二維碼" /><br /><code>0x4e93f3cbdd3f36c9c1d78cf89aa9d0e065dd5e7d</code> | 私訊 [**@Rose202_bot**](https://t.me/Rose202_bot)<br /><sub>傳任意金額口令 + 暱稱留言<br />支援匿名，保護雙方隱私</sub> |
-
-<sub>轉帳 USDT 前請務必核對網路為 <b>BEP20（BNB Smart Chain）</b>、地址完全一致，其他網路或幣種轉入可能無法找回。<br />點一顆 ⭐ Star、分享給朋友或提交改進建議，同樣是莫大的支持。</sub>
+<sub>SoParse 打賞頁支援微信、支付寶和 USDT（TRC20）。</sub>
 
 </div>
-
-<br />
-
-<details open>
-<summary><b>🏆 贊助者名單（感謝每一位支持者 🌸）</b></summary>
-
-| 序號 | 贊助者 | 金額 | 留言 |
-| :---: | :---: | :---: | :--- |
-| 1 | 匿名 | ¥6.66 | 机器人很好用，感谢 |
-
-</details>
 
 ---
 

@@ -1286,7 +1286,7 @@ export async function handleApiRequest(request, env, url, ctx = null) {
       return json(result, result.ok ? 200 : 502);
     }
 
-    // POST /api/admin/update/sync — Scheme B (Optional): sync owner's Fork with upstream via GitHub API
+    // POST /api/admin/update/sync — dispatch the guarded GitHub Actions sync workflow
     if (path === '/api/admin/update/sync' && method === 'POST') {
       const body = await readJsonBody(request);
       const rawBodyToken = body?.githubToken;

@@ -2695,8 +2695,8 @@ button.blocked-log-uid.copyable:hover {
 
 .support-pay-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
   padding: 4px;
   border-radius: 12px;
   background: var(--bg-elevated);
@@ -2709,7 +2709,7 @@ button.blocked-log-uid.copyable:hover {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 7px 8px;
+  padding: 7px 1px;
   border: none;
   border-radius: 9px;
   background: transparent;

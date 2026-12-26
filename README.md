@@ -8,20 +8,20 @@
 ✨ **[v2.6.1](CHANGELOG.md) `/settop` 顶部图片横幅 · 神评楼中楼互动签名 · 首条外链静默拦截与本地 D1 AI 自学习 · 站长 API 额度看板**
 
 [![最新版本](https://img.shields.io/github/v/release/mango0114/rose-panel-bot?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&logo=github&logoColor=white&labelColor=2E3136&color=A32952)](https://github.com/mango0114/rose-panel-bot/releases/latest)
-[![Stars](https://img.shields.io/github/stars/mango0114/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/mango0114/rose-panel-bot/stargazers)
-[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%40Rose202__bot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/Rose202_bot)
+[![Stars](https://img.shields.io/github/stars/myapi666/rose-panel-bot?label=Stars&logo=github&logoColor=white&labelColor=2E3136&color=E56B92)](https://github.com/myapi666/rose-panel-bot/stargazers)
+[![在线体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%40meuxibot-C93B6B?logo=telegram&logoColor=white&labelColor=2E3136)](https://t.me/meuxibot)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-D96B27?logo=cloudflare&logoColor=white&labelColor=2E3136)](https://workers.cloudflare.com/)
 [![Telegram Mini App](https://img.shields.io/badge/Telegram-Mini%20App-2C82A9?logo=telegram&logoColor=white&labelColor=2E3136)](https://core.telegram.org/bots/webapps)
 [![License: MIT](https://img.shields.io/badge/License-MIT-525D73?labelColor=2E3136)](LICENSE)
 
 <p>
-  <a href="#sponsor"><img src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81%20RosePanel-%E5%85%8D%E8%B4%B9%E5%BC%80%E6%BA%90%20%C2%B7%20%E8%AF%B7%E4%BD%9C%E8%80%85%E5%90%83%E9%A2%97%E7%B3%96-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="支持 RosePanel" /></a>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-%E8%B5%9E%E5%8A%A9%E6%94%AF%E6%8C%81-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="爱发电赞助支持" /></a>
+  <a href="#sponsor"><img src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81-SoParse%20%E5%AE%9A%E5%88%B6%E7%89%88-B0436E?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=2E3136" alt="支持 SoParse 定制版" /></a>
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-SoParse%20%E5%AE%9A%E5%88%B6%E7%89%88-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="爱发电 · 支持 SoParse 定制版" /></a>
 </p>
 
 **🇨🇳 简体中文** · [🇭🇰 繁體中文](README_ZH_TW.md) · [🇺🇸 English](README_EN.md)
 
-[极简部署](#deploy) · [零基础教程](docs/SETUP_GUIDE.md) · [在线体验](https://t.me/Rose202_bot) · [老用户升级](#upgrade) · [更新日志](CHANGELOG.md) · [常见问题](#faq) · ❤️ [**赞助支持**](#sponsor)
+[极简部署](#deploy) · [零基础教程](docs/SETUP_GUIDE.md) · [在线体验](https://t.me/meuxibot) · [老用户升级](#upgrade) · [更新日志](CHANGELOG.md) · [常见问题](#faq) · ❤️ [**支持 SoParse 定制版**](#sponsor)
 
 </div>
 
@@ -368,49 +368,32 @@ Cloudflare 官方「Deploy to Cloudflare」按钮建的是脱离上游的独立�
 ---
 
 <a id="sponsor"></a>
-## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> 支持 RosePanel
+## <img src="docs/assets/stickers/heart.webp" width="24" height="24" align="absmiddle" /> 支持 SoParse 定制版
 
 <div align="center">
 
 <sub>🌹 🌹 🌹</sub>
 
-RosePanel Bot **免费、开源、零数据收集**。<br />
-如果它帮你挡掉了恼人的 TG 广告骚扰，或者让你收获了一块称心的个人面板，欢迎请作者吃颗糖 / 投喂一点 AI 算力 🍬<br />
-你的鼓励是持续迭代的动力。
+以下链接仅用于支持 SoParse 定制版的维护，赞助款由 SoParse 接收，与 RosePanel 原作者无关。
 
 <p>
-  <a href="https://afdian.com/a/rose99"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-%E8%AF%B7%E4%BD%9C%E8%80%85%E5%90%83%E9%A2%97%E7%B3%96-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="爱发电赞助" /></a>
-  <img src="https://img.shields.io/badge/USDT-BEP20-2D8A68?style=for-the-badge&logo=tether&logoColor=white&labelColor=2E3136" alt="USDT BEP20" />
+  <a href="https://ifdian.net/a/soparse"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-SoParse%20%E5%AE%9A%E5%88%B6%E7%89%88-6759A8?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="爱发电 · 支持 SoParse 定制版" /></a>
+  <a href="https://soparse.com/donate"><img src="https://img.shields.io/badge/SoParse-%E6%89%93%E8%B5%8F%E9%A1%B5-2D8A68?style=for-the-badge&logo=buymeacoffee&logoColor=white&labelColor=2E3136" alt="SoParse 打赏页" /></a>
 </p>
 
-| 爱发电（微信 / 支付宝） | USDT（BNB Smart Chain / BEP20） | 支付宝口令红包（零手续费） |
-| :---: | :---: | :---: |
-| [**afdian.com/a/rose99**](https://afdian.com/a/rose99)<br /><sub>按月赞助或一次性支持<br />留言昵称即可上赞助墙</sub> | <img src="docs/assets/usdt-bep20.png" width="160" alt="USDT BEP20 收款二维码" /><br /><code>0x4e93f3cbdd3f36c9c1d78cf89aa9d0e065dd5e7d</code> | 私聊 [**@Rose202_bot**](https://t.me/Rose202_bot)<br /><sub>发任意金额口令 + 昵称留言<br />支持匿名，保护双方隐私</sub> |
-
-<sub>转账 USDT 前请务必核对网络为 <b>BEP20（BNB Smart Chain）</b>、地址完全一致，其他网络或币种转入可能无法找回。<br />点一颗 ⭐ Star、分享给朋友或提交改进建议，同样是莫大的支持。</sub>
+<sub>SoParse 打赏页支持微信、支付宝和 USDT（TRC20）。</sub>
 
 </div>
-
-<br />
-
-<details open>
-<summary><b>🏆 赞助者名单（感谢每一位支持者 🌸）</b></summary>
-
-| 序号 | 赞助者 | 金额 | 留言 |
-| :---: | :---: | :---: | :--- |
-| 1 | 匿名 | ¥6.66 | 机器人很好用，感谢 |
-
-</details>
 
 ---
 
 ## <img src="docs/assets/stickers/star.webp" width="22" height="22" align="absmiddle" /> Star History
 
-<a href="https://www.star-history.com/#mango0114/rose-panel-bot&Date">
+<a href="https://www.star-history.com/#myapi666/rose-panel-bot&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=mango0114/rose-panel-bot&type=Date" width="100%" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=myapi666/rose-panel-bot&type=Date" width="100%" />
  </picture>
 </a>
 

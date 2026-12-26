@@ -8,6 +8,7 @@
 // - Every puzzle carries a single-use `nonce` and server-recorded `servedAt` timestamp.
 // - Atomic claim (`vclaim:nonce:<nonce>`) prevents parallel KV race brute-forcing on D1 & in-isolate bursts.
 
+import { BRAND_NAME } from '../../web/src/lib/brand.js';
 import { escapeHtml } from './telegram.js';
 
 export const CURVE_BOARD_W = 320;
@@ -844,7 +845,7 @@ export function renderCurveVerifyPage({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>曲线缺口验证 · RosePanel</title>
+  <title>曲线缺口验证 · ${BRAND_NAME}</title>
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1194,7 +1195,7 @@ export function renderCurveVerifyPage({
       const statusEl = document.getElementById('status');
       const footEl = document.getElementById('foot');
 
-      footEl.textContent = '通过后 ' + INIT.verifiedDays + ' 天内免重复验证 · RosePanel 本地验证';
+      footEl.textContent = '通过后 ' + INIT.verifiedDays + ' 天内免重复验证 · ${BRAND_NAME} 本地验证';
 
       let puzzle = INIT.puzzle;
       let attemptsLeft = INIT.attemptsLeft;

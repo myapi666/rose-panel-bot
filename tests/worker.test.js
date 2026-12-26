@@ -1497,7 +1497,7 @@ describe('In-app version checker (Scheme A) & optional Fork syncer (Scheme B)', 
     }
   });
 
-  it('never writes env GITHUB_UPDATE_TOKEN into KV on savePanelConfig and returns clear 422 message for non-fork copies', async () => {
+  it('never writes env GITHUB_UPDATE_TOKEN into KV on savePanelConfig and reports a rejected workflow dispatch (422)', async () => {
     const kv = createMemoryKV();
     const env = makeEnv({
       TOPIC_MAP: kv,
@@ -1520,9 +1520,12 @@ describe('In-app version checker (Scheme A) & optional Fork syncer (Scheme B)', 
     expect(adminBoot.adminConfig.updater.tokenFromEnv).toBe(true);
 
     const origFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (_url, init) => {
+    globalThis.fetch = vi.fn(async (url, init) => {
+      expect(String(url)).toBe('https://api.github.com/repos/bob/rose-panel-bot/actions/workflows/sync-upstream.yml/dispatches');
+      expect(init.method).toBe('POST');
       expect(init.headers.Authorization).toBe('Bearer env_super_secret_pat');
-      return new Response(JSON.stringify({ message: 'This repository is not a fork' }), {
+      expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
+      return new Response(JSON.stringify({ message: 'Workflow does not have workflow_dispatch trigger' }), {
         status: 422,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -1540,13 +1543,13 @@ describe('In-app version checker (Scheme A) & optional Fork syncer (Scheme B)', 
       expect(syncRes.status).toBe(422);
       const data = await syncRes.json();
       expect(data.ok).toBe(false);
-      expect(data.error).toContain('不是 Fork');
+      expect(data.error).toContain('无法触发');
     } finally {
       globalThis.fetch = origFetch;
     }
   });
 
-  it('validates fork repo strictly, syncs via GitHub merge-upstream, and masks/isolates token in API', async () => {
+  it('validates fork repo, dispatches the main sync workflow, and masks/isolates token in API', async () => {
     const kv = createMemoryKV();
     const env = makeEnv({
       TOPIC_MAP: kv,
@@ -1582,20 +1585,21 @@ describe('In-app version checker (Scheme A) & optional Fork syncer (Scheme B)', 
     expect(adminBoot.adminConfig.updater.githubToken).toBe('********');
     expect(adminBoot.adminConfig.updater.hasGithubToken).toBe(true);
 
-    // Admin sync with masked placeholder reuses stored secret and calls merge-upstream
+    // Admin dispatch with a masked placeholder reuses the stored secret
     const origFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async (url, init) => {
-      expect(String(url)).toBe('https://api.github.com/repos/alice/rose-panel-bot/merge-upstream');
+      expect(String(url)).toBe('https://api.github.com/repos/alice/rose-panel-bot/actions/workflows/sync-upstream.yml/dispatches');
       expect(init.method).toBe('POST');
       expect(init.headers.Authorization).toBe('Bearer github_pat_secret123');
-      expect(JSON.parse(init.body)).toEqual({ branch: 'main' });
-      return new Response(JSON.stringify({ merge_type: 'fast-forward' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
+      expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
+      return new Response(null, { status: 204 });
     });
 
     try {
+      const rejected = await syncForkWithUpstream(env, { forkRepo: 'alice/rose-panel-bot', branch: 'dev', githubToken: 'tok' });
+      expect(rejected).toMatchObject({ ok: false, status: 400, error: expect.stringContaining('仅支持 main') });
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+
       const syncRes = await worker.fetch(
         new Request('http://localhost:8787/api/admin/update/sync', {
           method: 'POST',
@@ -1606,8 +1610,9 @@ describe('In-app version checker (Scheme A) & optional Fork syncer (Scheme B)', 
       );
       expect(syncRes.status).toBe(200);
       const syncData = await syncRes.json();
-      expect(syncData.ok).toBe(true);
-      expect(syncData.alreadyLatest).toBe(false);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      expect(syncData).toMatchObject({ ok: true, status: 200, dispatched: true, repo: 'alice/rose-panel-bot', branch: 'main' });
+      expect(syncData.message).toContain('GitHub Actions');
     } finally {
       globalThis.fetch = origFetch;
     }
@@ -4806,7 +4811,7 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>RosePanel · 个人面板</title></head><body><div id="root"></div></body></html>',
+            '<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>SoParse · 个人面板</title></head><body><div id="root"></div></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },
@@ -4831,13 +4836,13 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    expect(BRAND_NAME).toBe('RosePanel');
-    expect(BRAND_SIGNATURE).toBe('Made with RosePanel 🌹');
-    expect(html).toContain('<meta property="og:site_name" content="RosePanel" />');
+    expect(BRAND_NAME).toBe('SoParse');
+    expect(BRAND_SIGNATURE).toBe('Made with Meuxi 🌹');
+    expect(html).toContain('<meta property="og:site_name" content="SoParse" />');
     expect(html).toContain('<meta property="og:type" content="profile" />');
     expect(html).toContain('<meta property="og:title" content="Rose Garden" />');
     expect(html).toContain('<meta name="twitter:card" content="summary" />');
-    expect(html).toContain('<title>Rose Garden · RosePanel</title>');
+    expect(html).toContain('<title>Rose Garden · SoParse</title>');
 
     // Strictly one <title> tag in the rendered page
     const titles = html.match(/<title>[\s\S]*?<\/title>/gi) || [];
@@ -4872,7 +4877,7 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
       '<meta property="og:description" content="Hi &quot;friends&quot; &amp; &lt;img src=x onerror=alert(2)&gt;" />'
     );
     expect(html).toContain(
-      '<title>Alice&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; · RosePanel</title>'
+      '<title>Alice&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; · SoParse</title>'
     );
   });
 
@@ -5495,6 +5500,103 @@ describe('Monthly unique visitor counter (v1.8)', () => {
     ).json();
     expect(adminOn.config.visitStats).toEqual({ thisMonth: 43 });
     expect(adminOn.visitStats).toEqual({ thisMonth: 43, lastMonth: 31 });
+  });
+});
+
+describe('SoParse defaults and saved examples', () => {
+  const github = { id: 'github', label: 'GitHub', value: 'github.com/mango0114', url: 'https://github.com/mango0114', icon: 'github' };
+  const blog = {
+    name: '个人博客', id: 'site-blog', url: 'https://example.com', description: '记录技术笔记、折腾日志与生活随想',
+    category: '博客', icon: '✍️', badge: '主站', visibility: 'public',
+  };
+  const nav = {
+    id: 'site-nav', name: '个人导航站', url: 'https://nav.example.com', description: '常用服务、自托管应用与精选书签入口',
+    category: '导航', icon: '🧭', badge: '直达', visibility: 'public',
+  };
+
+  it('publishes three sites and the project GitHub link on a fresh install', async () => {
+    const env = makeEnv({ TOPIC_MAP: createMemoryKV() });
+    const cfg = await loadPanelConfig(env);
+    expect(cfg.profile.displayName).toBe('SoParse');
+    expect(cfg.profile.socials[0]).toMatchObject({
+      value: 'github.com/myapi666/rose-panel-bot', url: 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md',
+    });
+    expect(sanitizePublicConfig(cfg, env, false).sites.map(({ id, name, url, visibility }) => [id, name, url, visibility])).toEqual([
+      ['site-blog', 'SoParse', 'https://soparse.com/', 'public'],
+      ['site-nav', '探宝猫', 'https://so.soparse.com/', 'public'],
+      ['site-vps', '蹲货喵', 'https://vps.meuxi.com/', 'public'],
+    ]);
+  });
+
+  it('replaces exact saved examples in memory and keeps the signature disabled', async () => {
+    const kv = createMemoryKV();
+    await kv.put('config:panel', JSON.stringify({
+      profile: { displayName: 'RosePanel', socials: [github], showPoweredBy: false }, sites: [blog, nav],
+    }));
+    const put = vi.spyOn(kv, 'put');
+    const env = makeEnv({ TOPIC_MAP: kv });
+    const cfg = await loadPanelConfig(env);
+    expect(cfg.profile.displayName).toBe('SoParse');
+    expect(cfg.profile.socials).toEqual(DEFAULT_CONFIG.profile.socials);
+    expect(cfg.sites).toEqual(DEFAULT_CONFIG.sites);
+    expect(sanitizePublicConfig(cfg, env, false).profile.showPoweredBy).toBe(false);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('preserves custom socials in order and hides private bookmarks from visitors', async () => {
+    const kv = createMemoryKV();
+    const extra = { ...github, note: 'keep' };
+    const custom = { ...github, label: 'My GitHub' };
+    const sites = [blog, nav, { ...nav, id: 'mine', url: 'https://private.example.com', visibility: 'private' }];
+    await kv.put('config:panel', JSON.stringify({
+      profile: { displayName: 'RosePanel ', socials: [extra, github, custom] }, sites,
+    }));
+    const env = makeEnv({ TOPIC_MAP: kv });
+    const cfg = await loadPanelConfig(env);
+    expect(cfg.profile.displayName).toBe('RosePanel ');
+    expect(cfg.profile.socials).toEqual([extra, DEFAULT_CONFIG.profile.socials[0], custom]);
+    expect(cfg.sites).toEqual(sites);
+    expect(sanitizePublicConfig(cfg, env, false).sites).toEqual([blog, nav]);
+  });
+
+  it('hides only exact legacy promotions and private sites from visitors without changing saved data', () => {
+    const env = makeEnv({ TOPIC_MAP: createMemoryKV() });
+    const custom = [
+      { label: '@Rose202_bot2', url: 'https://t.me/Rose202_bot2' },
+      { value: 'github.com/mango01140', url: 'https://github.com/mango0114/rose-panel-bot-fork' },
+      { url: 'https://example.com/?next=github.com/mango0114' },
+    ];
+    const socials = [
+      github, ...custom, { value: ' GitHub.com/MANGO0114/ ' }, { label: '@rose202_BOT' },
+      { url: 'HTTPS://WWW.GitHub.com/mango0114/Rose-Panel-Bot/?ref=share#readme' },
+      { url: 't.me/Rose202_bot#profile' }, { value: 'afdian.com/a/rose99' },
+    ];
+    const safeSite = { name: 'My page', url: 'https://afdian.net/a/rose990' };
+    const sites = [
+      { name: '@Rose202_bot', url: 'https://example.com' },
+      { url: 'www.ifdian.net/a/ROSE99/?from=home' }, safeSite, { url: 'https://afdian.net/a/rose99/' },
+      { ...nav, visibility: 'private' }, { ...blog, url: 'https://github.com/mango0114', visibility: 'private' },
+    ];
+    const cfg = { ...DEFAULT_CONFIG, profile: { ...DEFAULT_CONFIG.profile, socials }, sites };
+    const original = structuredClone(cfg);
+    const visitor = sanitizePublicConfig(cfg, env, false);
+    expect(visitor.profile.socials).toEqual(custom);
+    expect(visitor.sites).toEqual([safeSite]);
+    const admin = sanitizePublicConfig(cfg, env, true);
+    expect(admin.profile.socials).toEqual(original.profile.socials);
+    expect(admin.sites).toEqual(original.sites);
+    expect(cfg).toEqual(original);
+  });
+
+  it('leaves cleared, reordered, private and extended site lists on the normal load path', async () => {
+    const kv = createMemoryKV();
+    const env = makeEnv({ TOPIC_MAP: kv });
+    for (const sites of [[], [nav, blog], [blog, { ...nav, visibility: 'private' }], [{ ...blog, note: 'keep' }, nav]]) {
+      await kv.put('config:panel', JSON.stringify({ profile: { socials: [] }, sites }));
+      const cfg = await loadPanelConfig(env);
+      expect(cfg.profile.socials).toEqual([]);
+      expect(cfg.sites.map((site) => site.id)).toEqual(sites.map((site) => site.id));
+    }
   });
 });
 
@@ -9308,7 +9410,7 @@ describe('Theme presets & frosted glass dock style', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>RosePanel</title></head><body></body></html>',
+            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>SoParse</title></head><body></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },
@@ -12183,7 +12285,7 @@ describe('Bilingual Panel Language (zh / en / auto)', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>RosePanel</title></head><body></body></html>',
+            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>SoParse</title></head><body></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },

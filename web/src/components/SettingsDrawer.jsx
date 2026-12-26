@@ -164,17 +164,17 @@ const PROBE_PROVIDER_OPTIONS = [
   },
 ];
 
-const SUPPORT_AFDIAN_URL = 'https://afdian.com/a/rose99';
-const SUPPORT_USDT_BEP20 = '0x4e93f3cbdd3f36c9c1d78cf89aa9d0e065dd5e7d';
+const SUPPORT_AFDIAN_URL = 'https://ifdian.net/a/soparse';
+const SUPPORT_USDT_TRC20 = 'TUHt9QPmqkjDXn9CrLXgsxYKT8nwoxydBp';
 
 function SupportRoseSection({ onToast }) {
   const { L } = useI18n();
-  const [payMethod, setPayMethod] = useState('afdian'); // 'afdian' | 'usdt'
+  const [payMethod, setPayMethod] = useState('afdian');
   const [qrMatrix, setQrMatrix] = useState(null);
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const copyTimerRef = React.useRef(null);
   const [roseTaps, setRoseTaps] = useState(0);
   const [stampPop, setStampPop] = useState(false);
-  const copyTimerRef = React.useRef(null);
   const stampTimerRef = React.useRef(null);
 
   useEffect(
@@ -185,7 +185,6 @@ function SupportRoseSection({ onToast }) {
     []
   );
 
-  // Lazy-generate the crisp vector QR only when the owner switches to the USDT tab
   useEffect(() => {
     if (payMethod !== 'usdt' || qrMatrix) return undefined;
     let cancelled = false;
@@ -194,7 +193,7 @@ function SupportRoseSection({ onToast }) {
         if (cancelled) return;
         const qrcodeFactory = mod.default || mod;
         const qr = qrcodeFactory(0, 'M');
-        qr.addData(SUPPORT_USDT_BEP20);
+        qr.addData(SUPPORT_USDT_TRC20);
         qr.make();
         const count = qr.getModuleCount();
         const cells = [];
@@ -211,11 +210,16 @@ function SupportRoseSection({ onToast }) {
     };
   }, [payMethod, qrMatrix]);
 
-  const handleCopyUsdt = () => {
-    copyText(SUPPORT_USDT_BEP20);
+  const handleCopyUsdt = async () => {
+    const copied = await copyText(SUPPORT_USDT_TRC20).catch(() => false);
+    if (!copied) {
+      setCopiedAddr(false);
+      onToast(L('复制失败，请手动复制地址', 'Copy failed. Please copy the address manually.'));
+      return;
+    }
     haptic('success');
     setCopiedAddr(true);
-    onToast(L('已复制 USDT (BEP20) 地址', 'USDT (BEP20) address copied'));
+    onToast(L('已复制 USDT (TRC20) 地址', 'USDT (TRC20) address copied'));
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     copyTimerRef.current = setTimeout(() => {
       copyTimerRef.current = null;
@@ -236,29 +240,28 @@ function SupportRoseSection({ onToast }) {
     if (next === 1) {
       onToast(L('收到一朵小红花 🌹 谢谢支持！', 'Received a rose 🌹 Thank you!'));
     } else if (next === 5) {
-      onToast(L('玫瑰盛开啦 💐 感谢一路陪伴 RosePanel！', 'Full bouquet unlocked 💐 Thanks for riding with RosePanel!'));
+      onToast(L('玫瑰盛开啦 💐 感谢一路支持 SoParse！', 'A full bouquet 💐 Thanks for supporting SoParse!'));
     }
   };
 
   return (
     <div className="support-rose-page">
-      {/* Original RosePanel Ticket Stub Card */}
       <div className="support-ticket-card">
         <div className="support-ticket-top">
           <div className="support-ticket-serial">
-            <span>ROSEPANEL · OPEN SOURCE</span>
+            <span>SoParse · OPEN SOURCE</span>
             <span className="support-serial-badge">AD-FREE · NO. ∞</span>
           </div>
 
           <div className="support-ticket-head">
             <div className="support-ticket-copy">
               <h3 className="support-ticket-title">
-                {L('请 Rose 喝杯咖啡', 'Buy Rose a Coffee')}
+                {L('支持 SoParse', 'Support SoParse')}
               </h3>
               <p className="support-ticket-desc">
                 {L(
-                  '永久免费开源、零广告、数据全留在你自己的 Cloudflare。喜欢的话，欢迎请作者续杯手冲或留一颗 Star。',
-                  'Free, open-source, ad-free, and 100% hosted on your own Cloudflare. If it helps you, buy the author a coffee or leave a Star.'
+                  '如果 SoParse 定制版帮到了你，欢迎赞助 SoParse，或在 GitHub 上点个 Star。',
+                  'If the SoParse edition helps you, support SoParse or give the project a star on GitHub.'
                 )}
               </p>
             </div>
@@ -274,41 +277,33 @@ function SupportRoseSection({ onToast }) {
           </div>
         </div>
 
-        {/* Authentic RosePanel Perforated Tear Line */}
         <div className="support-ticket-tear" aria-hidden="true">
           <span className="support-tear-notch left" />
           <span className="support-tear-dash" />
           <span className="support-tear-notch right" />
         </div>
 
-        {/* Bottom Stub: 2-Tab Payment Switcher */}
         <div className="support-ticket-stub">
-          <div className="support-pay-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={payMethod === 'afdian'}
-              className={`support-pay-tab ${payMethod === 'afdian' ? 'active' : ''}`}
-              onClick={() => {
-                haptic('light');
-                setPayMethod('afdian');
-              }}
-            >
-              <Coffee size={14} />
-              <span>{L('爱发电', 'Afdian')}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={payMethod === 'usdt'}
-              className={`support-pay-tab ${payMethod === 'usdt' ? 'active' : ''}`}
-              onClick={() => {
-                haptic('light');
-                setPayMethod('usdt');
-              }}
-            >
-              <span>🪙 USDT (BEP20)</span>
-            </button>
+          <div className="support-pay-tabs">
+            {[
+              ['afdian', L('爱发电', 'Afdian')],
+              ['wx', L('微信', 'WeChat')],
+              ['zfb', L('支付宝', 'Alipay')],
+              ['usdt', 'USDT'],
+            ].map(([method, label]) => (
+              <button
+                key={method}
+                type="button"
+                aria-pressed={payMethod === method}
+                className={`support-pay-tab ${payMethod === method ? 'active' : ''}`}
+                onClick={() => {
+                  haptic('light');
+                  setPayMethod(method);
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           {payMethod === 'afdian' ? (
@@ -334,21 +329,21 @@ function SupportRoseSection({ onToast }) {
                 }}
               >
                 <Coffee size={15} />
-                <span>{L('前往爱发电请杯咖啡', 'Open Afdian')}</span>
+                <span>{L('在爱发电支持 SoParse', 'Support SoParse on Afdian')}</span>
                 <ArrowUpRight size={15} />
               </button>
             </div>
-          ) : (
+          ) : payMethod === 'usdt' ? (
             <div className="support-usdt-pane">
-              <div className="support-qr-box" aria-label={L('USDT BEP20 收款二维码', 'USDT BEP20 QR Code')}>
+              <div className="support-qr-box" role="img" aria-label={L('USDT TRC20 收款二维码', 'USDT TRC20 QR Code')}>
                 {qrMatrix ? (
                   <svg
-                    viewBox={`-2 -2 ${qrMatrix.count + 4} ${qrMatrix.count + 4}`}
+                    viewBox={`-4 -4 ${qrMatrix.count + 8} ${qrMatrix.count + 8}`}
                     width="156"
                     height="156"
                     shapeRendering="crispEdges"
                   >
-                    <rect x="-2" y="-2" width={qrMatrix.count + 4} height={qrMatrix.count + 4} fill="#ffffff" />
+                    <rect x="-4" y="-4" width={qrMatrix.count + 8} height={qrMatrix.count + 8} fill="#ffffff" />
                     {qrMatrix.cells.map(([x, y], idx) => (
                       <rect key={idx} x={x} y={y} width="1" height="1" fill="#111111" />
                     ))}
@@ -360,10 +355,10 @@ function SupportRoseSection({ onToast }) {
 
               <div className="support-usdt-net-row">
                 <span className="support-usdt-symbol">USDT</span>
-                <span className="support-usdt-chain">BNB Smart Chain (BEP20)</span>
+                <span className="support-usdt-chain">TRON (TRC20)</span>
               </div>
 
-              <div className="support-usdt-address">{SUPPORT_USDT_BEP20}</div>
+              <div className="support-usdt-address">{SUPPORT_USDT_TRC20}</div>
 
               <button type="button" className="support-copy-btn" onClick={handleCopyUsdt}>
                 {copiedAddr ? <Check size={14} /> : <Copy size={14} />}
@@ -372,10 +367,33 @@ function SupportRoseSection({ onToast }) {
 
               <p className="support-usdt-warn">
                 {L(
-                  '仅接收 BEP20 网络的 USDT，转账前请核对链与地址。',
-                  'BNB Smart Chain (BEP20) USDT only — double-check network & address before sending.'
+                  '仅接收 TRON (TRC20) 网络的 USDT。请核对网络和地址，误转可能导致资金丢失。',
+                  'Send USDT only on TRON (TRC20). Check the network and address to avoid losing funds.'
                 )}
               </p>
+            </div>
+          ) : (
+            <div className="support-afdian-pane" style={{ textAlign: 'center' }}>
+              <img
+                src={payMethod === 'wx' ? '/tip-wx.webp' : '/tip-zfb.webp'}
+                alt={payMethod === 'wx'
+                  ? L('SoParse 微信收款码', 'SoParse WeChat Pay QR code')
+                  : L('SoParse 支付宝收款码', 'SoParse Alipay QR code')}
+                style={{ width: '100%', maxWidth: 280, height: 'auto' }}
+              />
+              <p className="support-coffee-sub">
+                {payMethod === 'wx'
+                  ? L('请用微信扫码支持 SoParse', 'Scan with WeChat to support SoParse')
+                  : L('请用支付宝扫码支持 SoParse', 'Scan with Alipay to support SoParse')}
+              </p>
+              <button
+                type="button"
+                className="btn btn-subtle btn-block"
+                onClick={() => openExternalUrl('https://soparse.com/donate')}
+              >
+                {L('前往 SoParse 打赏页', 'Open the SoParse donation page')}
+                <ArrowUpRight size={15} />
+              </button>
             </div>
           )}
         </div>
@@ -404,20 +422,20 @@ function SupportRoseSection({ onToast }) {
           className="support-free-tile"
           onClick={() => {
             haptic('light');
-            openExternalUrl(FEEDBACK_URL);
+            openExternalUrl('https://soparse.com/');
           }}
         >
           <div className="support-free-top">
-            <MessageSquare size={17} color="var(--accent)" />
+            <Globe size={17} color="var(--accent)" />
             <ArrowUpRight size={14} className="support-row-arrow" />
           </div>
-          <div className="support-free-title">{L('反馈与提建议', 'Issues & Ideas')}</div>
-          <div className="support-free-sub">{L('一起把面板打磨更好', 'Help shape updates')}</div>
+          <div className="support-free-title">{L('访问 SoParse 主站', 'Visit SoParse')}</div>
+          <div className="support-free-sub">{L('了解 SoParse 的服务', 'Explore SoParse services')}</div>
         </button>
       </div>
 
       <div className="support-footnote">
-        {L('Made with 🌹 by RosePanel · 感谢每一位开源同行者', 'Made with 🌹 by RosePanel · Thanks for being part of open source')}
+        {L('感谢你支持 SoParse 🌹', 'Thank you for supporting SoParse 🌹')}
       </div>
     </div>
   );
@@ -515,12 +533,12 @@ export default function SettingsDrawer({
         method: 'POST',
         body: draft.updater || {},
       });
-      setSyncResult({ ok: true, text: res.message || L('🎉 已同步上游代码！', '🎉 Fork synced with upstream!') });
-      onToast(
-        res.alreadyLatest
-          ? L('✅ 仓库已是最新代码', '✅ Fork is already up to date')
-          : L('🚀 已同步上游，CF 正在自动构建', '🚀 Synced — Cloudflare is rebuilding')
+      const message = L(
+        '已提交同步工作流，请到 GitHub Actions 查看结果。',
+        'Sync workflow submitted. Check GitHub Actions for the result.'
       );
+      setSyncResult({ ok: true, text: res.message || message });
+      onToast(message);
     } catch (err) {
       setSyncResult({ ok: false, text: err.message });
     } finally {
@@ -1301,7 +1319,7 @@ export default function SettingsDrawer({
               { id: 'modes', label: L('防骚扰验证', 'Anti-Spam') },
               { id: 'welcome', label: L('欢迎与回复', 'Welcome') },
               { id: 'update', label: L('版本更新', 'Updates'), badge: Boolean(updateInfo?.hasUpdate) },
-              { id: 'support', label: L('支持 Rose', 'Support') },
+              { id: 'support', label: L('支持 SoParse', 'Support SoParse') },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1534,7 +1552,7 @@ export default function SettingsDrawer({
             }));
             onPreviewAppearance?.({ comment: nextCm });
           };
-          const commentFallbackName = String(draft.profile?.displayName || 'RosePanel').trim() || 'RosePanel';
+          const commentFallbackName = String(draft.profile?.displayName || 'SoParse').trim() || 'SoParse';
           const themeMeta = getThemePresetMeta(themePreset);
           const dockMeta = getDockStyleMeta(dockStyle);
           const petMeta = getPetSpeciesMeta(petSpecies);
@@ -3286,9 +3304,9 @@ export default function SettingsDrawer({
                         }}
                       >
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600 }}>{L('在名片底部显示 RosePanel 署名', 'Show RosePanel Footer Attribution')}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{L('在名片底部显示 Meuxi 署名', 'Show Meuxi Footer Attribution')}</div>
                           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5 }}>
-                            {L('署名能帮助更多人发现 RosePanel，感谢你的支持 🌹', 'Helps more people discover RosePanel — thank you! 🌹')}
+                            {L('署名能帮助更多人发现 Meuxi，感谢你的支持 🌹', 'Helps more people discover Meuxi — thank you! 🌹')}
                           </div>
                         </div>
                         <button
@@ -5634,9 +5652,8 @@ export default function SettingsDrawer({
             .replace(/^https?:\/\/(?:www\.)?github\.com\//i, '')
             .replace(/\.git$/i, '')
             .replace(/\/+$/, '');
-          const manualSyncUrl = cleanedFork
-            ? `https://github.com/${cleanedFork}`
-            : updateInfo?.releaseUrl || 'https://github.com/mango0114/rose-panel-bot/releases';
+          const repoUrl = cleanedFork ? `https://github.com/${cleanedFork}` : REPO_URL;
+          const manualSyncUrl = `${repoUrl}/actions/workflows/sync-upstream.yml`;
           const hasToken = Boolean(updater.githubToken?.trim() || updater.tokenFromEnv);
           const currentVerLabel = updateInfo?.currentVersion || appVersion ? `v${updateInfo?.currentVersion || appVersion}` : '—';
 
@@ -5647,7 +5664,7 @@ export default function SettingsDrawer({
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                       <span className="row-title" style={{ fontSize: 15 }}>
-                        RosePanel {currentVerLabel}
+                        SoParse {currentVerLabel}
                       </span>
                       <span
                         className={`pill ${updateInfo?.hasUpdate ? 'rose' : ''}`}
@@ -5929,42 +5946,37 @@ export default function SettingsDrawer({
                     </div>
 
                     <div className="update-fork-actions">
-                      {hasToken ? (
+                      {hasToken && cleanedFork ? (
                         <>
                           <button
                             type="button"
                             className="btn btn-primary btn-sm"
                             style={{ flex: 1 }}
-                            disabled={syncingFork || !cleanedFork}
+                            disabled={syncingFork}
                             onClick={handleSyncFork}
                           >
                             <Rocket size={14} />{' '}
                             {syncingFork
-                              ? L('正在同步…', 'Syncing…')
-                              : L('一键同步 Fork 并触发云端更新', '1-Click Sync Fork & Deploy')}
+                              ? L('正在提交…', 'Submitting…')
+                              : L('提交同步工作流', 'Run sync workflow')}
                           </button>
-                          {cleanedFork && (
-                            <button
-                              type="button"
-                              className="btn btn-subtle btn-sm"
-                              title={L('前往我的 Fork 点 Sync fork', 'Open Fork on GitHub')}
-                              onClick={() => openExternalUrl(manualSyncUrl)}
-                            >
-                              <ExternalLink size={13} /> Fork
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            className="btn btn-subtle btn-sm"
+                            title={L('在 GitHub Actions 中点击 Run workflow', 'GitHub Actions → Run workflow')}
+                            onClick={() => openExternalUrl(manualSyncUrl)}
+                          >
+                            <ExternalLink size={13} /> GitHub Actions
+                          </button>
                         </>
                       ) : (
                         <button
                           type="button"
                           className="btn btn-primary btn-block btn-sm"
-                          disabled={!cleanedFork}
                           onClick={() => openExternalUrl(manualSyncUrl)}
                         >
                           <ExternalLink size={14} />{' '}
-                          {cleanedFork
-                            ? L('前往我的 Fork 点 Sync fork', 'Open Fork → Sync fork')
-                            : L('请先填写上方的 Fork 仓库名', 'Enter your Fork repo above first')}
+                          {L('前往 GitHub Actions → Run workflow', 'GitHub Actions → Run workflow')}
                         </button>
                       )}
                     </div>
@@ -6010,15 +6022,15 @@ export default function SettingsDrawer({
                         <div className="row-desc wrap" style={{ lineHeight: 1.5 }}>
                           {isEn ? (
                             <>
-                              • <b>Zero-token manual sync</b>: Open your Fork → click <b>Sync fork → Update branch</b>; Cloudflare rebuilds in ~30s.<br />
-                              • <b>1-click in-app sync</b>: Grant a Fine-grained Token scoped only to your Fork with <code>Contents: Read and write</code> (plus <code>Workflows: Read and write</code> if updating workflows).<br />
-                              • <b>Non-fork repo copy</b>: Merge upstream manually or re-fork following FAQ Q3.
+                              • To sync manually, go to <b>GitHub Actions → Run workflow</b>.<br />
+                              • To run it here, grant your token <code>Actions: Read and write</code> for this repository.<br />
+                              • The workflow currently supports only the <code>main</code> branch.
                             </>
                           ) : (
                             <>
-                              • <b>零密钥手动更新</b>：打开 Fork 仓库 → 点 <b>Sync fork → Update branch</b>，Cloudflare 约 30 秒重建。<br />
-                              • <b>站内一键同步权限</b>：Fine-grained Token 仅授权当前 Fork 仓库，开启 <code>Contents: Read and write</code>（含 workflow 时再开 <code>Workflows: Read and write</code>）。<br />
-                              • <b>非 Fork 独立副本</b>：无 Sync fork 按钮，请按教程 FAQ Q3 合并上游或重新 Fork。
+                              • 手动同步请前往 <b>GitHub Actions → Run workflow</b>。<br />
+                              • 站内触发需为 Token 授予该仓库的 <code>Actions: Read and write</code> 权限。<br />
+                              • 当前工作流仅支持 <code>main</code> 分支。
                             </>
                           )}
                         </div>
@@ -6046,7 +6058,7 @@ export default function SettingsDrawer({
                   openExternalUrl(FEEDBACK_URL);
                 }}
               >
-                💬 {L('意见反馈', 'Send Feedback')}
+                💬 {L('上游反馈', 'Upstream feedback')}
               </button>
             </div>
           </>

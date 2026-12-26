@@ -3,11 +3,11 @@ import { ExternalLink, Sparkles, Star, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n.jsx';
 import { haptic, openExternalUrl } from '../lib/telegram.js';
 
-export const REPO_URL = 'https://github.com/mango0114/rose-panel-bot';
+export const REPO_URL = 'https://github.com/myapi666/rose-panel-bot';
 // Verified against live GitHub README heading anchor: 🚀 极简部署（免费上线）
-export const DEPLOY_GUIDE_URL = `${REPO_URL}#${encodeURIComponent('-极简部署免费上线')}`;
+export const DEPLOY_GUIDE_URL = `${REPO_URL}/blob/main/README.md#${encodeURIComponent('-极简部署免费上线')}`;
 export const DEPLOY_GUIDE_URL_EN = `${REPO_URL}/blob/main/README_EN.md`;
-export const FEEDBACK_URL = `${REPO_URL}/issues/new/choose`;
+export const FEEDBACK_URL = 'https://github.com/mango0114/rose-panel-bot/issues/new/choose';
 export const CHANGELOG_URL = 'https://github.com/mango0114/rose-panel-bot/blob/main/CHANGELOG.md';
 export const SEEN_VERSION_STORAGE_KEY = 'rose_seen_version';
 
@@ -512,8 +512,8 @@ export function StarSupportBanner({ onDismiss = null, style = undefined }) {
         <Star size={16} fill="#F59E0B" color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
         <span>
           {L(
-            '如果 RosePanel 帮到了你，请在 GitHub 点个 Star，这对我们意义重大',
-            'If RosePanel has been helpful, a Star on GitHub means a lot to us'
+            '如果 SoParse 定制版帮到了你，欢迎在 GitHub 上给它点个 Star！',
+            'If the SoParse edition helps you, give it a star on GitHub!'
           )}
         </span>
       </div>
@@ -638,7 +638,7 @@ export default function WhatsNewModal({
                 openExternalUrl(FEEDBACK_URL);
               }}
             >
-              💬 {L('意见反馈', 'Feedback')}
+              💬 {L('上游反馈', 'Upstream feedback')}
             </button>
           </div>
           <button

@@ -29,7 +29,7 @@ import LaunchGuideCard from './LaunchGuideCard.jsx';
 import PetTurntableCard from './PetTurntableCard.jsx';
 import { isPetCompanionEnabled, isTurntableWidgetEnabled } from '../lib/pets.js';
 import { apiRequest } from '../lib/api.js';
-import { BRAND_SIGNATURE } from '../lib/brand.js';
+import { BRAND_NAME, BRAND_SIGNATURE } from '../lib/brand.js';
 import { useI18n } from '../lib/i18n.jsx';
 import {
   localizeBadge,
@@ -356,10 +356,10 @@ function TicketTab({
     if (!posterData?.blob) return;
     try {
       haptic('medium');
-      const file = new File([posterData.blob], 'rosepanel-card.png', { type: 'image/png' });
+      const file = new File([posterData.blob], 'meuxi-card.png', { type: 'image/png' });
       await navigator.share({
         files: [file],
-        title: String(profile.displayName || cardTitle || 'RosePanel'),
+        title: String(profile.displayName || cardTitle || BRAND_NAME),
       });
     } catch (err) {
       if (err?.name !== 'AbortError') {
@@ -378,7 +378,7 @@ function TicketTab({
     haptic('light');
     const a = document.createElement('a');
     a.href = posterData.dataUrl;
-    a.download = `${(String(profile.displayName || 'rosepanel').trim() || 'rosepanel').replace(/[^\w\u4e00-\u9fa5-]+/g, '_')}-card.png`;
+    a.download = `${(String(profile.displayName || 'meuxi').trim() || 'meuxi').replace(/[^\w\u4e00-\u9fa5-]+/g, '_')}-card.png`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1397,7 +1397,7 @@ function TicketTab({
     );
   }
 
-  // --- Mode A: Clean Personal Card Ticket Stub (Default for @Rose202_bot) ---
+  // --- Mode A: Clean Personal Card Ticket Stub ---
   const hasSecondaryCards = Boolean(
     (profile.socials?.length || 0) > 0 ||
       musicTracks.length > 0 ||

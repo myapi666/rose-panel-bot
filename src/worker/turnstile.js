@@ -1,5 +1,6 @@
 // Cloudflare Turnstile strict verification page (/verify) & server-side siteverify (/verify-submit)
 
+import { BRAND_NAME } from '../../web/src/lib/brand.js';
 import { escapeHtml } from './telegram.js';
 
 export function renderTurnstileVerifyPage(siteKey, verifyId) {
@@ -11,7 +12,7 @@ export function renderTurnstileVerifyPage(siteKey, verifyId) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>人机安全验证 · RosePanel</title>
+  <title>人机安全验证 · ${BRAND_NAME}</title>
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer onerror="window.__tsLoadFailed = true"></script>
   <style>

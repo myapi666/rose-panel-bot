@@ -24,6 +24,7 @@ import TicketTab from './components/TicketTab.jsx';
 import VisitorsTab from './components/VisitorsTab.jsx';
 import WhatsNewModal, { SEEN_VERSION_STORAGE_KEY } from './components/WhatsNewModal.jsx';
 import { apiRequest, getDevRole, setDevRole } from './lib/api.js';
+import { BRAND_NAME } from './lib/brand.js';
 import {
   I18nProvider,
   readBrowserLanguages,
@@ -65,7 +66,7 @@ import {
 } from './lib/themes.js';
 import { useMusicPlayer } from './lib/useMusicPlayer.js';
 
-const BOOT_CACHE_PREFIX = 'rose_panel_boot_v1:';
+const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v2:';
 const THEME_MODE_STORAGE_KEY = 'rose_panel_theme_mode';
 const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
 
@@ -104,7 +105,7 @@ function readSplashMeta() {
     return window.__ROSE_SPLASH__;
   }
   return {
-    displayName: 'RosePanel',
+    displayName: BRAND_NAME,
     style: 'emblem',
     text: '正在打开个人面板…',
     emoji: '🌹',
@@ -257,7 +258,7 @@ function SplashScreen({ splash, lang = 'zh' }) {
   const style = splash?.style || 'emblem';
   const rawText = splash?.text || '正在打开个人面板…';
   const text = localizeDefaultField('splashText', rawText, lang);
-  const displayName = splash?.displayName || 'RosePanel';
+  const displayName = splash?.displayName || BRAND_NAME;
 
   if (style === 'skeleton') {
     return (
@@ -952,7 +953,7 @@ export default function App() {
       >
         <div className="top-brand">
           <span className="top-brand-dot" />
-          <span className="top-title">{bootstrap?.config?.profile?.displayName || 'RosePanel'}</span>
+          <span className="top-title">{bootstrap?.config?.profile?.displayName || BRAND_NAME}</span>
         </div>
 
         {hasMultipleTabs && (

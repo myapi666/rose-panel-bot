@@ -377,7 +377,7 @@ export function canSharePosterFile(blob) {
     return false;
   }
   try {
-    const file = new File([blob], 'rosepanel-card.png', { type: 'image/png' });
+    const file = new File([blob], 'meuxi-card.png', { type: 'image/png' });
     return navigator.canShare({ files: [file] });
   } catch {
     return false;
@@ -591,7 +591,7 @@ export async function generateSharePoster({
   }
   ctx.restore();
 
-  // 10. Subtle bottom brand signature ("Made with RosePanel 🌹")
+  // 10. Subtle bottom brand signature
   // Spec: centered, 22px at 1080px width (~2%), secondary text color, 55% opacity, 40px from bottom.
   ctx.save();
   ctx.globalAlpha = SIGNATURE_ALPHA;

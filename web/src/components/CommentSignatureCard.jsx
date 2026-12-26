@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Heart, MessageCircle, Pencil, Sparkles, X } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
+import { BRAND_NAME } from '../lib/brand.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { haptic } from '../lib/telegram.js';
 
@@ -159,7 +160,7 @@ function CommentAvatar({ src, name, small = false }) {
 export function CommentSignatureCard({
   comment,
   avatarSrc = '',
-  fallbackName = 'RosePanel',
+  fallbackName = BRAND_NAME,
   isAdmin = false,
   previewOnly = false,
   onEdit,
@@ -191,7 +192,7 @@ export function CommentSignatureCard({
 
   if (!topText && !replyText) return null;
 
-  const topAuthor = String(comment?.name || '').trim() || String(fallbackName || 'RosePanel').trim();
+  const topAuthor = String(comment?.name || '').trim() || String(fallbackName || BRAND_NAME).trim();
   const replyAuthor = String(comment?.replyName || '').trim() || topAuthor;
   const topMeta = String(comment?.meta ?? '').trim();
   const replyMeta = String(comment?.replyMeta ?? '').trim() || topMeta;
@@ -338,7 +339,7 @@ export function CommentSignatureSheet({
   open,
   initialComment,
   avatarSrc = '',
-  fallbackName = 'RosePanel',
+  fallbackName = BRAND_NAME,
   onClose,
   onSaved,
   onToast,

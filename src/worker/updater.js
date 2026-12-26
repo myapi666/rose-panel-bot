@@ -257,11 +257,7 @@ export async function checkLatestRelease(env, options = {}) {
   };
 }
 
-/**
- * Scheme B (Optional): Calls GitHub official `POST /repos/{owner}/{repo}/merge-upstream`
- * using the owner's single-repo Fine-grained Token so Cloudflare Git integration
- * automatically builds and deploys the new release.
- */
+// Dispatch the sync workflow. GitHub Actions reports the final result.
 export async function syncForkWithUpstream(env, updaterConfig = {}) {
   const repoCheck = validateForkRepo(updaterConfig.forkRepo);
   if (!repoCheck.ok) {
@@ -272,18 +268,21 @@ export async function syncForkWithUpstream(env, updaterConfig = {}) {
   if (!branchCheck.ok) {
     return { ok: false, status: 400, error: branchCheck.error };
   }
+  if (branchCheck.branch !== 'main') {
+    return { ok: false, status: 400, error: '同步工作流仅支持 main 分支' };
+  }
 
   const token = String(updaterConfig.githubToken || '').trim();
   if (!token) {
     return {
       ok: false,
       status: 400,
-      error: '请先填入 GitHub Token（或直接点击上方「去 GitHub 手动同步」，无需 Token）',
+      error: '请先填入 GitHub Token（仅需目标仓库的 Actions: Read and write 权限），或前往 GitHub Actions 手动运行同步工作流',
     };
   }
 
   const [owner, repo] = repoCheck.repo.split('/');
-  const endpoint = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/merge-upstream`;
+  const endpoint = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/sync-upstream.yml/dispatches`;
 
   try {
     const res = await fetchWithTimeout(
@@ -297,69 +296,55 @@ export async function syncForkWithUpstream(env, updaterConfig = {}) {
           'User-Agent': 'RosePanel-Bot-Updater',
           'X-GitHub-Api-Version': '2022-11-28',
         },
-        body: JSON.stringify({ branch: branchCheck.branch }),
+        body: JSON.stringify({ ref: branchCheck.branch }),
       },
       8000
     );
 
-    const data = await res.json().catch(() => ({}));
-
     if (res.ok) {
-      const mergeType = String(data?.merge_type || '');
-      const alreadyLatest = mergeType === 'none';
       return {
         ok: true,
         status: 200,
-        alreadyLatest,
-        mergeType: mergeType || 'fast-forward',
+        dispatched: true,
         repo: repoCheck.repo,
         branch: branchCheck.branch,
-        message: alreadyLatest
-          ? `你的仓库 ${repoCheck.repo} (${branchCheck.branch}) 已经是最新代码，无需同步 ✅`
-          : `🎉 已将 ${repoCheck.repo} (${branchCheck.branch}) 同步至最新上游代码！Cloudflare 通常会在 30~60 秒内自动完成构建上线。`,
+        message: `已提交 ${repoCheck.repo} (${branchCheck.branch}) 同步请求，请前往 GitHub Actions 查看运行结果。`,
       };
     }
 
-    if (res.status === 409) {
-      return {
-        ok: false,
-        status: 409,
-        error: '检测到分支代码冲突，请前往 GitHub 网页端手动解决冲突后再同步',
-      };
-    }
+    const data = await res.json().catch(() => ({}));
     if (res.status === 401 || res.status === 403) {
       return {
         ok: false,
         status: res.status,
-        error:
-          'GitHub Token 无效或权限不足（请确认 Fine-grained Token 已开启该仓库的 Contents: Read and write；若仓库含 workflow 文件还需开启 Workflows: Read and write）',
+        error: 'GitHub Token 无效或权限不足，请确认已授予目标仓库的 Actions: Read and write 权限',
       };
     }
     if (res.status === 422) {
       return {
         ok: false,
         status: 422,
-        error: `你的仓库 ${repoCheck.repo} 不是 Fork（Cloudflare 一键部署按钮创建的是独立副本，无法直接调用 Sync fork），请参考教程 FAQ Q3 用 git 拉取上游更新，或重新 Fork 后改绑 Cloudflare`,
+        error: `无法触发 ${repoCheck.repo} 的同步工作流，请检查 main 分支和 workflow_dispatch 配置`,
       };
     }
     if (res.status === 404) {
       return {
         ok: false,
         status: 404,
-        error: `未找到仓库 ${repoCheck.repo}，或 Token 缺少该仓库访问权限（${data?.message || 'HTTP 404'}）`,
+        error: `未找到仓库 ${repoCheck.repo} 或工作流 sync-upstream.yml，或 Token 缺少该仓库访问权限（${data?.message || 'HTTP 404'}）`,
       };
     }
 
     return {
       ok: false,
       status: res.status,
-      error: `GitHub 同步失败 (HTTP ${res.status}${data?.message ? `: ${data.message}` : ''})`,
+      error: `GitHub Actions 工作流触发失败 (HTTP ${res.status}${data?.message ? `: ${data.message}` : ''})`,
     };
   } catch (err) {
     return {
       ok: false,
       status: 502,
-      error: `无法连接 GitHub 同步接口 (${err?.message || 'network error'})`,
+      error: `无法连接 GitHub Actions 接口 (${err?.message || 'network error'})`,
     };
   }
 }

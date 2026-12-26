@@ -1,5 +1,6 @@
 // Configuration defaults and KV storage helpers for RosePanel Bot
 
+import { BRAND_NAME } from '../../web/src/lib/brand.js';
 import {
   DEFAULT_LANGUAGE,
   LANGUAGE_IDS,
@@ -702,7 +703,7 @@ export function normalizeNavOrder(raw) {
 
 export const DEFAULT_CONFIG = {
   profile: {
-    displayName: 'RosePanel',
+    displayName: BRAND_NAME,
     handle: '@your_bot',
     tagline: '欢迎来到我的个人面板，这里汇集了我的个人小站与节点探针。',
     statusText: '在线营业中',
@@ -718,7 +719,7 @@ export const DEFAULT_CONFIG = {
     notice: '',
     tags: '',
     showVisitCounter: false, // 是否在名片上公开显示本月访客数，默认不公开
-    showPoweredBy: true, // 名片底部是否显示「Made with RosePanel · 想要同款？」，默认显示
+    showPoweredBy: true, // 名片底部是否显示「Made with Meuxi 🌹」，默认显示
     noteTitle: '来信礼仪',
     noteLines:
       '初次私聊请直接说明来意，不用只发「在吗」\n欢迎技术交流、友链与合作，谢绝广告推销\n看到消息后会尽快回复，请稍作等待 🌙',
@@ -726,28 +727,38 @@ export const DEFAULT_CONFIG = {
     splash: { ...DEFAULT_SPLASH },
     socialsRev: SOCIALS_CLEANUP_REV,
     socials: [
-      { id: 'github', label: 'GitHub', value: 'github.com/mango0114', url: 'https://github.com/mango0114', icon: 'github' },
+      { id: 'github', label: 'GitHub', value: 'github.com/myapi666/rose-panel-bot', url: 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md', icon: 'github' },
     ],
   },
   sites: [
     {
       id: 'site-blog',
-      name: '个人博客',
-      url: 'https://example.com',
-      description: '记录技术笔记、折腾日志与生活随想',
-      category: '博客',
-      icon: '✍️',
+      name: BRAND_NAME,
+      url: 'https://soparse.com/',
+      description: '视频去水印与下载',
+      category: '视频',
+      icon: '🎬',
       badge: '主站',
       visibility: 'public',
     },
     {
       id: 'site-nav',
-      name: '个人导航站',
-      url: 'https://nav.example.com',
-      description: '常用服务、自托管应用与精选书签入口',
-      category: '导航',
-      icon: '🧭',
-      badge: '直达',
+      name: '探宝猫',
+      url: 'https://so.soparse.com/',
+      description: '资源发现与商品比价',
+      category: '购物',
+      icon: '🔎',
+      badge: '比价',
+      visibility: 'public',
+    },
+    {
+      id: 'site-vps',
+      name: '蹲货喵',
+      url: 'https://vps.meuxi.com/',
+      description: 'VPS 库存监控与补货提醒',
+      category: 'VPS',
+      icon: '🔔',
+      badge: '补货提醒',
       visibility: 'public',
     },
   ],
@@ -1276,9 +1287,50 @@ export function mergeConfig(base, override) {
   };
 }
 
+const LEGACY_GITHUB = { id: 'github', label: 'GitHub', value: 'github.com/mango0114', url: 'https://github.com/mango0114', icon: 'github' };
+const LEGACY_SITES = [
+  {
+    id: 'site-blog',
+    name: '个人博客',
+    url: 'https://example.com',
+    description: '记录技术笔记、折腾日志与生活随想',
+    category: '博客',
+    icon: '✍️',
+    badge: '主站',
+    visibility: 'public',
+  },
+  {
+    id: 'site-nav',
+    name: '个人导航站',
+    url: 'https://nav.example.com',
+    description: '常用服务、自托管应用与精选书签入口',
+    category: '导航',
+    icon: '🧭',
+    badge: '直达',
+    visibility: 'public',
+  },
+];
+
+function matchesLegacyExample(item, example) {
+  return item != null && Object.keys(item).length === Object.keys(example).length &&
+    Object.entries(example).every(([key, value]) => item[key] === value);
+}
+
 export async function loadPanelConfig(env) {
   const saved = await safeGetJSON(env.TOPIC_MAP, CONFIG_KV_KEY, null);
   const merged = mergeConfig(DEFAULT_CONFIG, saved);
+
+  if (saved?.profile?.displayName === 'RosePanel') merged.profile.displayName = BRAND_NAME;
+  if (Array.isArray(saved?.profile?.socials)) {
+    merged.profile.socials = saved.profile.socials.map((item) =>
+      matchesLegacyExample(item, LEGACY_GITHUB) ? { ...DEFAULT_CONFIG.profile.socials[0] } : item
+    );
+  }
+  // Compare raw sites before normalization drops extra fields.
+  if (Array.isArray(saved?.sites) && saved.sites.length === LEGACY_SITES.length &&
+      LEGACY_SITES.every((example, index) => matchesLegacyExample(saved.sites[index], example))) {
+    merged.sites = structuredClone(DEFAULT_CONFIG.sites);
+  }
 
   // One-time cleanup of legacy default card labels for configs saved before labelsRev 2
   if (saved && !(Number(saved.profile?.labelsRev) >= PROFILE_LABELS_REV)) {
@@ -1686,6 +1738,9 @@ export function resolveShareUrl(config, env = {}, requestOrigin = '') {
  * are strictly stripped server-side for non-admin visitors.
  */
 export function sanitizePublicConfig(config, env, isAdmin = false, requestOrigin = '', visitStats = null) {
+  const legacyPromo = /^(?:@Rose202_bot|(?:https?:\/\/)?(?:www\.)?(?:github\.com\/mango0114(?:\/rose-panel-bot)?|t\.me\/Rose202_bot|(?:afdian\.com|ifdian\.net|afdian\.net)\/a\/rose99))\/?(?:[?#].*)?$/i;
+  const keepPublicItem = (item) =>
+    ![item?.url, item?.value, item?.label, item?.name].some((field) => typeof field === 'string' && legacyPromo.test(field.trim()));
   const visibleSites = isAdmin
     ? config.sites
     : config.sites.filter((s) => (s.visibility || 'public') !== 'private');
@@ -1716,11 +1771,12 @@ export function sanitizePublicConfig(config, env, isAdmin = false, requestOrigin
   return {
     profile: {
       ...config.profile,
+      ...(!isAdmin && Array.isArray(config.profile.socials) && { socials: config.profile.socials.filter(keepPublicItem) }),
       showPoweredBy: config.profile?.showPoweredBy === undefined ? true : Boolean(config.profile.showPoweredBy),
       emblem: activeEmblem,
       splash: normalizeSplash(config.profile.splash),
     },
-    sites: visibleSites,
+    sites: isAdmin ? visibleSites : visibleSites.filter(keepPublicItem),
     probe: probePrivateHidden
       ? {
           provider: config.probe.provider,
