@@ -7193,7 +7193,7 @@ describe('Daily blocked spam counter & admin bootstrap status fields (v1.10)', (
 
 describe('Customizable navigation order (v1.10)', () => {
   it('validates navOrder (drops unknown IDs, deduplicates, appends missing), preserves default for legacy configs, and exposes navOrder in public config', async () => {
-    expect(DEFAULT_CONFIG.ui.navOrder).toEqual(['profile', 'sites', 'probe', 'visitors', 'leaderboard']);
+    expect(DEFAULT_CONFIG.ui.navOrder).toEqual(['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard']);
 
     // Drops unknown IDs, deduplicates, fills missing known IDs in default order
     expect(normalizeNavOrder(['visitors', 'bogus', 'probe', 'visitors', 'evil'])).toEqual([
@@ -7201,6 +7201,7 @@ describe('Customizable navigation order (v1.10)', () => {
       'probe',
       'profile',
       'sites',
+      'vps',
       'leaderboard',
     ]);
     expect(normalizeNavOrder(null)).toEqual(DEFAULT_NAV_ORDER);
@@ -7211,19 +7212,21 @@ describe('Customizable navigation order (v1.10)', () => {
     const env = makeEnv({ TOPIC_MAP: kv, BOT_TOKEN: '123456:NAV_TEST', ADMIN_IDS: '10001' });
     await kv.put('config:panel', JSON.stringify({ profile: { displayName: 'LegacyOwner' } }));
     const loadedLegacy = await loadPanelConfig(env);
-    expect(loadedLegacy.ui.navOrder).toEqual(['profile', 'sites', 'probe', 'visitors', 'leaderboard']);
+    expect(loadedLegacy.ui.navOrder).toEqual(DEFAULT_NAV_ORDER);
+    const oldOrder = ['sites', 'profile', 'probe', 'visitors', 'leaderboard'];
+    expect(normalizeNavOrder(oldOrder)).toEqual([...oldOrder, 'vps']);
 
     // Saving custom order normalizes and persists cleanly
     const saved = await savePanelConfig(env, {
       ui: { navOrder: ['visitors', 'invalid_tab', 'sites', 'visitors'] },
     });
-    expect(saved.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'probe', 'leaderboard']);
+    expect(saved.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'vps', 'probe', 'leaderboard']);
 
     // Public config exposes navOrder for BOTH guests and admins
     const guestPublic = sanitizePublicConfig(saved, env, false);
     const adminPublic = sanitizePublicConfig(saved, env, true);
-    expect(guestPublic.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'probe', 'leaderboard']);
-    expect(adminPublic.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'probe', 'leaderboard']);
+    expect(guestPublic.ui.navOrder).toEqual(saved.ui.navOrder);
+    expect(adminPublic.ui.navOrder).toEqual(saved.ui.navOrder);
   });
 });
 
@@ -9861,11 +9864,12 @@ describe('Cloudflare D1 Stage 3: visitors, atomic rate_limits, visit_seen & visi
 describe('Pre-release hygiene: unified command menus, dead config removal & statusTone normalization', () => {
   it('builds consistent command sets across private, group, admin, and supergroup scopes', () => {
     const basic = buildBotCommandSets({ community: { enableCheckin: false } });
-    expect(basic.privateCommands.map((c) => c.command)).toEqual(['start', 'panel']);
+    expect(basic.privateCommands.map((c) => c.command)).toEqual(['start', 'panel', 'vps']);
     expect(basic.groupCommands.map((c) => c.command)).toEqual(['panel']);
     expect(basic.adminPrivateCommands.map((c) => c.command)).toEqual([
       'start',
       'panel',
+      'vps',
       'set',
       'settop',
       'setbg',
@@ -9887,6 +9891,26 @@ describe('Pre-release hygiene: unified command menus, dead config removal & stat
     expect(withCheckin.privateCommands.map((c) => c.command)).toContain('checkin');
     expect(withCheckin.adminPrivateCommands.map((c) => c.command)).toContain('checkin');
     expect(withCheckin.groupCommands.map((c) => c.command)).toEqual(['panel', 'checkin', 'rank']);
+  });
+
+  it('opens VPS via private command and start link without forwarding a visitor conversation', async () => {
+    const env = { TOPIC_MAP: createMemoryKV(), BOT_TOKEN: '123:test', ADMIN_IDS: '10001' };
+    const mock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ ok: true }));
+    try {
+      for (const text of ['/vps', '/start vps']) {
+        const message = { text, from: { id: 20002 }, chat: { type: 'private', id: 20002 } };
+        await handleTelegramUpdate({ message }, env, 'https://panel.test');
+        expect(mock).toHaveBeenCalledTimes(1);
+        const [url, options] = mock.mock.calls[0];
+        expect(url).toMatch(/\/sendMessage$/);
+        const body = JSON.parse(options.body);
+        expect(body.chat_id).toBe(20002);
+        expect(body.reply_markup.inline_keyboard[0][0].web_app.url).toBe('https://panel.test/?tab=vps');
+        mock.mockClear();
+      }
+    } finally {
+      mock.mockRestore();
+    }
   });
 
   it('drops unused default config fields and normalizes profile.statusTone whitelist', async () => {

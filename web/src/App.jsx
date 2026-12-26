@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Cat,
   Globe,
   IdCard,
   Music2,
@@ -22,6 +23,7 @@ import SettingsDrawer from './components/SettingsDrawer.jsx';
 import SitesTab from './components/SitesTab.jsx';
 import TicketTab from './components/TicketTab.jsx';
 import VisitorsTab from './components/VisitorsTab.jsx';
+import VpsTab from './components/VpsTab.jsx';
 import WhatsNewModal, { SEEN_VERSION_STORAGE_KEY } from './components/WhatsNewModal.jsx';
 import { apiRequest, getDevRole, setDevRole } from './lib/api.js';
 import { BRAND_NAME } from './lib/brand.js';
@@ -68,7 +70,7 @@ import { useMusicPlayer } from './lib/useMusicPlayer.js';
 
 const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v2:';
 const THEME_MODE_STORAGE_KEY = 'rose_panel_theme_mode';
-const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
+const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
 
 function sortNavItemsByOrder(items, rawOrder) {
   const order = Array.isArray(rawOrder) && rawOrder.length > 0 ? rawOrder : DEFAULT_NAV_ORDER;
@@ -342,7 +344,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(() => {
     const target = getLaunchTarget();
-    return ['profile', 'sites', 'probe', 'visitors', 'leaderboard'].includes(target.tab) ? target.tab : '';
+    return DEFAULT_NAV_ORDER.includes(target.tab) ? target.tab : '';
   });
   const [deepVisitorId, setDeepVisitorId] = useState('');
   const [visitorFilterPreset, setVisitorFilterPreset] = useState('');
@@ -686,7 +688,7 @@ export default function App() {
         if (target.tab === 'visitors' && res.isAdmin) {
           setActiveTab('visitors');
           if (target.visitorId) setDeepVisitorId(target.visitorId);
-        } else if (['profile', 'sites', 'probe', 'leaderboard'].includes(target.tab)) {
+        } else if (target.tab !== 'visitors' && DEFAULT_NAV_ORDER.includes(target.tab)) {
           setActiveTab(target.tab);
         }
       }
@@ -823,6 +825,8 @@ export default function App() {
   if (showSitesTab) {
     navItems.push({ id: 'sites', label: L('小站', 'Sites'), icon: Globe });
   }
+
+  navItems.push({ id: 'vps', label: L('蹲货喵', 'VPS'), icon: Cat });
 
   if (showProbeTab) {
     navItems.push({ id: 'probe', label: L('探针', 'Probe'), icon: Server });
@@ -1070,6 +1074,8 @@ export default function App() {
             onToast={showToast}
           />
         )}
+
+        {effectiveTab === 'vps' && <VpsTab />}
 
         {effectiveTab === 'probe' && (
           <ProbeTab

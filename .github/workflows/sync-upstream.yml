@@ -36,13 +36,14 @@ jobs:
           test "$parent" = 'mango0114/rose-panel-bot'
           git fetch --no-tags https://github.com/mango0114/rose-panel-bot.git main
           if git merge-base --is-ancestor FETCH_HEAD HEAD; then
-            exit 0
+            echo 'Already up to date. Checking the current customization.'
           else
             test "$?" -eq 1
+            git merge --no-ff --no-commit FETCH_HEAD
           fi
-          git merge --no-ff --no-commit FETCH_HEAD
           git diff --cached --exit-code --name-only -- .github/workflows web/src/lib/brand.js \
-            web/public/tip-wx.webp web/public/tip-zfb.webp
+            web/public/tip-wx.webp web/public/tip-zfb.webp src/worker/vps.js \
+            web/src/components/VpsTab.jsx web/src/styles/vps.css
 
           require_text() {
             git grep --cached -F -e "$2" -- "$1" >/dev/null
@@ -70,6 +71,11 @@ jobs:
           require_text web/src/components/GetSameCardModal.jsx 'copyText(guideUrl)'
           require_text src/worker/updater.js '/actions/workflows/sync-upstream.yml/dispatches'
           require_text src/worker/version.js 'mango0114/rose-panel-bot'
+          require_text src/worker/api.js "path === '/api/vps/stock'"
+          require_text src/worker/bot.js "query: 'tab=vps'"
+          require_text web/src/App.jsx "effectiveTab === 'vps' && <VpsTab"
+          require_text web/src/components/VpsTab.jsx 'https://t.me/DunHuoMiaoBot'
+          require_text src/worker/vps.js 'https://vps.meuxi.com/api/snapshot'
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
@@ -116,5 +122,7 @@ jobs:
             esac
           done <<< "$matches"
 
-          git commit --no-edit
-          git push origin HEAD:main
+          if git rev-parse --quiet --verify MERGE_HEAD >/dev/null; then
+            git commit --no-edit
+            git push origin HEAD:main
+          fi

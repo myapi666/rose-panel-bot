@@ -101,6 +101,7 @@ export function buildBotCommandSets(cfg = {}) {
   const privateCommands = [
     { command: 'start', description: '开始联系主人 / 人机验证' },
     { command: 'panel', description: '打开个人面板小程序' },
+    { command: 'vps', description: '蹲货喵 · 查看 VPS 补货与订阅' },
   ];
   const groupCommands = [{ command: 'panel', description: '打开个人面板小程序' }];
   if (enableCheckin) {
@@ -131,7 +132,7 @@ export function buildBotCommandSets(cfg = {}) {
   return { privateCommands, groupCommands, adminPrivateCommands, supergroupAdminCommands };
 }
 export const WEBHOOK_UPDATES_REV = '1';
-export const BOT_COMMANDS_REV = '2';
+export const BOT_COMMANDS_REV = '3';
 export const BOT_COMMANDS_REV_KEY = 'bot:commands_rev';
 export const VISITOR_REACTION_LIMIT_PER_MIN = 10;
 export const PROBATION_NOTIFY_COOLDOWN_SECONDS = 600;
@@ -4109,6 +4110,17 @@ export async function handleTelegramUpdate(update, env, requestOrigin) {
     }
 
     if (parsed) {
+      if (parsed.cmd === 'vps' || (parsed.cmd === 'start' && parsed.args === 'vps')) {
+        if (!isAdmin && !(await checkRateLimit(env, `rl:vps:${uid}`, 5, 60))) return;
+        await tgCall(env, 'sendMessage', {
+          chat_id: msg.chat.id,
+          text: '蹲货喵 · 查看 VPS 库存和最近补货，选择套餐即可前往订阅。',
+          reply_markup: {
+            inline_keyboard: [[buildPanelButton(env, requestOrigin, '🐱 打开蹲货喵', { query: 'tab=vps' })]],
+          },
+        });
+        return;
+      }
       if (parsed.cmd === 'start') {
         if (inboxMode === 'dm' && uid === getOwnerChatId(env)) {
           await clearOwnerUnreachable(env);

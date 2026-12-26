@@ -85,7 +85,7 @@ import {
   StarSupportBanner,
 } from './WhatsNewModal.jsx';
 
-const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
+const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
 
 function formatTrackDuration(seconds = 0) {
   const total = Math.round(Number(seconds) || 0);
@@ -1654,6 +1654,7 @@ export default function SettingsDrawer({
           const navMeta = {
             profile: { label: enableCheckin ? L('票根', 'Ticket') : L('名片', 'Card'), note: '' },
             sites: { label: L('小站', 'Sites'), note: '' },
+            vps: { label: L('蹲货喵', 'VPS'), note: L('库存与补货', 'Stock & restocks') },
             probe: {
               label: L('探针', 'Probe'),
               note:

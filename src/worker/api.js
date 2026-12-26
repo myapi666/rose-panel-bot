@@ -1,6 +1,7 @@
 // Mini App REST API router (/api/*)
 
 import { sendTestProbeAlert } from './alerts.js';
+import { handleVpsStock } from './vps.js';
 import {
   getBlockedSpamCount,
   getBlockedSpamOverview,
@@ -203,6 +204,11 @@ function collectConfiguredStickerFileIds(cfg) {
 export async function handleApiRequest(request, env, url, ctx = null) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
+
+  if (path === '/api/vps/stock') {
+    if (method !== 'GET') return json({ ok: false, error: 'Method not allowed' }, 405);
+    return handleVpsStock(url.origin, ctx);
+  }
 
   // Server-owned Telegram wallpaper proxy (zero URL file_id parameter; skips D1 music query; edge-cached when ?v= matches)
   if (path === '/api/wallpaper' && method === 'GET') {

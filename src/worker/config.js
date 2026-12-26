@@ -680,7 +680,7 @@ export function normalizeComment(base, override) {
   };
 }
 
-export const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
+export const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
 
 export function normalizeNavOrder(raw) {
   const list = Array.isArray(raw) ? raw : [];

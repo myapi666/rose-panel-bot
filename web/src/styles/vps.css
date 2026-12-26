@@ -1,0 +1,143 @@
+.vps-tab h2,
+.vps-legend,
+.vps-legend span,
+.vps-bar,
+.vps-actions,
+.vps-offer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vps-tab .card-header {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.vps-tab h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.vps-tab h2.card-title {
+  font-size: 14px;
+}
+
+.vps-tab svg {
+  flex-shrink: 0;
+}
+
+.vps-tab h2 svg,
+.vps-offer b {
+  color: var(--accent);
+}
+
+.vps-tab p,
+.vps-stock,
+.vps-offer {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.vps-tab p {
+  font-size: 12px;
+  margin: 9px 0 0;
+}
+
+.vps-tab [role='status'] p {
+  margin: 0 0 8px;
+}
+
+.vps-bar {
+  height: 8px;
+  margin: 10px 0;
+  border-radius: 5px;
+  gap: 2px;
+  overflow: hidden;
+  align-items: stretch;
+  background: var(--bg-subtle);
+}
+
+.vps-legend {
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+
+.vps-legend span {
+  gap: 5px;
+}
+
+.vps-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.vps-legend b,
+.vps-offer strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.vps-actions {
+  margin: 16px 0 8px;
+  flex-wrap: wrap;
+}
+
+.vps-tab .btn {
+  min-height: 44px;
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+.vps-tab .btn[aria-disabled='true'] {
+  cursor: wait;
+}
+
+.vps-actions .btn {
+  flex: 1 1 128px;
+  border-radius: 16px;
+}
+
+.vps-offer {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.vps-offer:hover,
+.vps-offer:active {
+  background: var(--bg-subtle);
+}
+
+.vps-offer-details {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.vps-offer time {
+  font-size: 12px;
+  max-width: 35%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.vps-tab button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vps-tab .spin {
+    animation: none;
+  }
+}
