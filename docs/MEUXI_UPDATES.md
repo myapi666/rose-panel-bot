@@ -21,7 +21,7 @@
 
 ## 上游同步
 
-- 每 6 小时定时同步、GitHub 手动触发和管理员接口 `/api/admin/update/sync` 共用 `.github/workflows/sync-upstream.yml`。
+- 北京时间每天 08:00 和 20:00 定时同步（每 12 小时一次）、GitHub 手动触发和管理员接口 `/api/admin/update/sync` 共用 `.github/workflows/sync-upstream.yml`。
 - 目标分支为 `main`，令牌需对目标仓库拥有 Actions 读写权限。保留对原上游 `mango0114/rose-panel-bot` 的检测。
 - 合并后先校验，通过后仅执行一次普通推送。遇到冲突或检查失败时停止并人工审查，禁止直接合并绕过检查。
 

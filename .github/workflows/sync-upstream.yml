@@ -2,7 +2,7 @@ name: Sync RosePanel upstream
 
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '0 0,12 * * *'
   workflow_dispatch:
 
 permissions:
