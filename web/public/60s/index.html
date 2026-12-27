@@ -220,7 +220,7 @@ function show(d){
   $('#selected').textContent=current===latest?'近 '+d.limit+' 期':short(current);
   text=['SoParse · 每日小报',day.textContent+' '+weekday(current),'',
     ...d.news.map((line,i)=>(i+1)+'. '+line),
-    d.tip?'\n今日微语 · '+d.tip:'','https://xibot.top/60s?date='+current].join('\n');
+    d.tip?'\n今日微语 · '+d.tip:'','https://bot.xibot.top/60s/?date='+current].join('\n');
   box.hidden=false;
   state.hidden=true;
   history.replaceState(null,'',location.pathname+(latest===current?'':'?date='+current));

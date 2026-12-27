@@ -72,5 +72,7 @@ test('the page uses the panel endpoint and does not persist issue history', () =
   assert.match(source, /current<=first/);
   assert.match(source, /length:d.limit/);
   assert.match(source, /image\/png/);
+  assert.ok(source.includes("'https://bot.xibot.top/60s/?date='+current"));
+  assert.ok(!source.includes('https://xibot.top/60s'));
   assert.doesNotMatch(source, /(?:localStorage|indexedDB|sessionStorage|60s\.xibot\.top)/);
 });
