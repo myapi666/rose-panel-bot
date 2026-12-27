@@ -46,3 +46,12 @@
 - 订阅仍由 [蹲货喵账户](https://vps.meuxi.com/account/) 管理，通知由 [蹲货喵机器人](https://t.me/DunHuoMiaoBot) 发送。面板只访问公开快照，网站独立校验登录。
 - 上游同步每次都检查品牌、赞助及蹲货喵入口。GitHub Actions 的成功状态代表仓库同步检查通过，生产版本请核对 Cloudflare 的部署记录。
 - 若要撤回本次接入，在 Cloudflare 的 `rose-panel-bot` 部署记录中回滚至白天的 `fa4e101` 版本，再按该版本的 `buildBotCommandSets` 恢复普通和管理员私聊命令。仓库用对应提交的 revert 保持一致。本次接入无需迁移 KV、D1 或原站订阅。
+
+## 2026-12-27 · 每日小报
+
+- 小秘书「小站」的公开条目 `site-60s` 直达 [每日小报](https://bot.xibot.top/60s/)。默认值在 `src/worker/config.js`。已有站点由 `TOPIC_MAP` 的 `config:panel` 管理，保留用户排序、私有站点和其他设置。旧分享链接 `https://xibot.top/60s?date=YYYY-MM-DD` 由 `xibot-home` 转到面板小报，保留日期。
+- 页面源文件为 `web/public/60s/index.html`。Vite 构建后同一文件位于 `dist/60s/index.html`，随 `rose-panel-bot` 的静态资源发布。翻期、复制、长图均由该页面提供，长图不包含操作栏。
+- 面板 `GET /api/daily` 读取自建 60s 服务的标准 `/v2/60s` 接口。上游无需提供额外字段。入口在 `src/worker/api.js`，日期校验及保留上限在 `src/worker/daily.js` 的 `ISSUE_LIMIT`。以实际发布的最新日期为准，每天一期，含最新在内最多 30 期。缺刊不借用其他日期的新闻。第 31 期返回 HTTP 410，面板不会为它请求历史正文。
+- 面板按需读取，不把小报写入 KV、D1 或浏览器存储。接口使用 `no-store`。60s 服务内存缓存的清理与面板分开，60s 服务更新后面板仍会独立执行期限校验。上游历史和用户已下载的图片不受影响。
+- 同步流程 `.github/workflows/sync-upstream.yml` 保护小报源码和测试，校验公开站点、接口路由和静态资源构建路径。合并前运行 `node --test tests/daily.test.mjs`，同步后检查线上页面内容、最新一期和过期链接。核验不通过时检查该次 GitHub Actions 日志以及 Cloudflare 中 `rose-panel-bot` 对应的构建版本和绑定。
+- 调整上限时，同时更新接口常量、日期边界测试和工作流中的期数断言。页面从面板接口读取期数。发布前执行 `npm test -- --testTimeout=30000` 和 `npm run build`，在小秘书中验证「小站 → 每日小报」、往期、复制和长图。

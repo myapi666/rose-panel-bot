@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffefa">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>每日小报 · SoParse</title>
+<style id="style">
+*{box-sizing:border-box}
+.wrap{container-type:inline-size;width:100%}
+.sheet{--ink:#292623;--weak:#77736d;--gold:#da7b00;color:var(--ink);background:linear-gradient(145deg,#fff 35%,#faf9f6 82%,#f8f7f4);font:700 2.381cqw/1.5 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif;text-rendering:optimizeLegibility}
+.mast{position:relative;display:flex;justify-content:space-between;align-items:center;padding:1.52em 1.45em 1.48em 2em;min-height:7.44em;background:radial-gradient(ellipse at 56% 15%,#fffbef 0%,#fbfaf7 82%);color:#413e3a;border-bottom:1px solid #e4e2dd}
+.orn{position:absolute;top:0;left:39%;width:22%;height:1.12em}
+.headline{font-size:1.875em;line-height:1.2;font-weight:900;letter-spacing:.055em;white-space:nowrap;margin:0}
+.headline b{color:var(--gold);font:900 1.18em/1 Georgia,"Times New Roman",serif;letter-spacing:.012em;margin:0 .055em}
+.calendar{display:flex;align-items:center;gap:.52em;color:#58544f;line-height:1.2;letter-spacing:.067em;font-weight:800;margin-top:.76em;white-space:nowrap}
+.calendar i{font-style:normal;color:#e8b454}
+.week{font-size:3.55em;line-height:1;letter-spacing:.1em;font-weight:900;white-space:nowrap}
+.items{margin:0;padding:1.25em 2em 1.35em;list-style:none;display:grid;gap:.75em}
+.items li{display:grid;line-break:strict;text-wrap:pretty;grid-template-columns:1em 1fr;gap:1em;align-items:start;margin:0;line-height:1.5;letter-spacing:.009em;overflow-wrap:anywhere}
+.items li small{font:800 .665em/1.4 Arial,sans-serif;color:#675f56;letter-spacing:0;display:flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;margin-top:.38em;border-radius:50%;background:#f1efeb;border:1px solid #deddd9;font-variant-numeric:tabular-nums}
+.quote{display:flex;align-items:baseline;justify-content:center;gap:.42em;background:linear-gradient(100deg,#fffbeb,#fbf8ef);border-block:1px solid #e2e0da;padding:1.04em 1.84em;font-style:italic;color:#413e39;text-align:center;line-height:1.55}
+.quote:before,.quote:after{color:#e9c77f;font-weight:900}.quote:before{content:"「"}.quote:after{content:"」"}
+.credit{display:flex;justify-content:space-between;align-items:center;gap:1em;font-size:.65em;color:var(--weak);line-height:2;padding:1.42em 3.077em;letter-spacing:.02em;background:radial-gradient(ellipse at center,#fffbefaa,transparent)}
+.credit b{font:700 1.18em Georgia,serif}.credit div:last-child{text-align:right}
+
+[hidden]{display:none!important}
+.items li span{min-width:0}
+@container (max-width:1000px){
+.sheet{--gutter:clamp(16px,5cqw,38px);--weak:#70695f;--ink:#2c2925;--gold:#c87508;background:linear-gradient(160deg,#fff 52%,#fdfcf9);font-size:clamp(16px,2.3cqw,18px);font-weight:550}
+.mast{display:grid;grid-template-areas:"title week" "dates week";grid-template-columns:1fr auto;gap:10px 8px;min-height:0;padding:clamp(22px,4.6cqw,36px) var(--gutter) clamp(18px,3.6cqw,30px)}
+.mast>div:first-of-type{display:contents}.headline{grid-area:title;letter-spacing:.025em;font-size:clamp(18px,5cqw,34px)}
+.headline b{font-size:1.22em;margin:0 .015em}.orn{height:clamp(10px,2.5cqw,16px)}
+.week{grid-area:week;font-size:clamp(25px,7.3cqw,58px);letter-spacing:.015em;justify-self:end}
+.calendar{grid-area:dates;margin:0;font-size:clamp(13px,2.18cqw,15px);font-weight:550;letter-spacing:.012em;gap:.58em;line-height:1.5;white-space:normal;flex-wrap:wrap}
+.calendar>*{white-space:nowrap}.calendar i{color:#b36c08}
+.items{padding:clamp(18px,3.5cqw,28px) var(--gutter) clamp(22px,4cqw,34px);gap:1em}
+.items li{grid-template-columns:1.32em minmax(0,1fr);gap:.76em;line-height:1.72;letter-spacing:.018em}
+.items li small{font-size:.73em;font-weight:700;width:1.78em;height:1.78em;margin-top:.28em;border:0;background:#f2eee7;color:#685b49}
+.quote{font-size:.97em;font-weight:600;line-height:1.75;padding:1.15em var(--gutter);gap:.25em;text-wrap:balance}
+.quote:before,.quote:after{color:#bc8129}.quote:after{align-self:flex-end}
+.credit{font-size:13px;font-weight:500;line-height:1.8;letter-spacing:0;padding:17px var(--gutter);gap:6px}
+.credit b{font-size:1.15em;color:#544636}
+}
+@container (max-width:600px){
+.mast{grid-template-areas:"title week" "dates dates";gap:12px 4px;padding-top:25px}
+.headline{font-size:clamp(18px,5.72cqw,30px)}.week{font-size:clamp(25px,8cqw,43px)}
+.calendar{font-size:clamp(13px,3.45cqw,15px);letter-spacing:0;gap:.5em}
+.items li{gap:.63em;line-height:1.7;letter-spacing:.01em}.items{gap:1.04em}
+.credit{font-size:12px}.quote{font-style:normal;padding-inline:3cqw}
+}
+@container (max-width:390px){
+.credit{font-size:12px}.credit .long{display:none}.calendar{gap:.35em}
+}
+@container (max-width:310px){
+.mast{grid-template-areas:"title title" "dates week";grid-template-columns:1fr auto}.calendar{display:grid;gap:2px}.calendar i{display:none}.week{font-size:21px}
+}
+</style>
+<style>
+html{color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#eeece7;color:#353029;font:15px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:790px;margin:clamp(0px,(100vw - 800px)/5,32px) auto;background:#fffefa;box-shadow:0 6px 28px #3927140b,0 0 0 1px #443a2912}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button,.picker{padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;white-space:nowrap;border-radius:8px;background:transparent}
+button:disabled{opacity:.34;cursor:default}
+button:focus-visible,.picker:focus-within{outline:2px solid #a06000;outline-offset:1px}
+button svg,.picker svg{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tools,.browse,.actions{display:flex;align-items:center}
+.tools{position:sticky;bottom:0;z-index:1;gap:8px;padding:10px 22px calc(10px + env(safe-area-inset-bottom));background:#fffefa;box-shadow:0 -1px #4438221c,0 -5px 18px #39271406;font-size:14px;font-weight:550}
+.browse{background:#f6f3ee;border-radius:10px}.actions{margin-left:auto;gap:6px}
+#prev,#next{padding:0}.picker{position:relative;padding:0 7px;gap:5px;min-width:98px;font-variant-numeric:tabular-nums}.picker svg{width:15px}.picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+#today{font-weight:500;color:#845318}#save{background:#493c2c;color:#fffaf1;padding-inline:16px}
+@media(hover:hover){button:enabled:hover,.picker:hover{background:#ece5d9}#save:enabled:hover{background:#644a28}}
+#state{padding:32px 16px;text-align:center;font-size:15px;color:#6a5c47}
+#state button{font-weight:600;color:#855004}
+#notice{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);color:#fff;background:#39342ef7;font-weight:500;padding:9px 14px;max-width:94%;width:max-content;text-align:center;border-radius:8px;box-shadow:0 2px 10px #0001;pointer-events:none;line-height:1.65}
+dialog{padding:0;border:0;border-radius:12px;width:min(94vw,610px);max-width:100%;max-height:88vh;max-height:88dvh;overscroll-behavior:contain;color:#37302a}
+dialog::backdrop{background:#211c1699}body:has(dialog[open]){overflow:hidden}
+dialog header{position:sticky;top:0;background:#fffefa;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e7e0d4;padding:3px 8px 3px 16px}
+dialog img{display:block;width:100%;height:auto}textarea{display:block;width:100%;height:52vh;border:0;font:inherit;font-size:16px;line-height:1.7;padding:16px;resize:vertical}
+@media(max-width:600px){.tools{padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:4px}#today{display:none}.actions{gap:2px}.tools button{padding-inline:9px}#save{padding-inline:12px}.picker{min-width:88px;padding-inline:4px}}
+@media(max-width:480px){.wide{display:none}.picker{min-width:84px}.tools button{gap:4px}.tools{padding-inline:clamp(7px,2.5vw,12px)}}
+@media(max-width:368px){.tools{font-size:13px;padding-inline:6px}.picker{min-width:76px;gap:1px}.actions{gap:1px}.tools button{padding-inline:6px}#save{padding-inline:9px}#copy svg{display:none}}
+@media(max-width:319px){.picker{min-width:67px}#save svg{display:none}.tools{padding-inline:3px}.tools button{min-width:40px}}
+</style>
+</head>
+<body>
+<main><div id="state" role="status">正在读取小报…</div>
+<article class="wrap" aria-label="每日小报" hidden><section class="sheet"><div class="mast">
+<svg class="orn" viewBox="0 0 300 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="g"><stop stop-color="#f5d492" stop-opacity="0"/><stop offset=".5" stop-color="#edc577"/><stop offset="1" stop-color="#edc577" stop-opacity="0"/></linearGradient></defs><g fill="url(#g)"><path d="M0 4h130v4H0zM170 4h130v4H170z"/></g><g fill="#f3d493"><circle cx="150" cy="6" r="6"/><circle cx="136" cy="34" r="2"/><ellipse cx="150" cy="34" rx="4" ry="2"/><circle cx="164" cy="34" r="2"/></g></svg>
+<div><h1 class="headline">每天 <b>60s</b> 读懂世界</h1><div class="calendar"><time id="date"></time><i aria-hidden="true">❋</i><span id="lunar"></span></div></div><div class="week" id="week"></div></div>
+<ol class="items" id="news"></ol>
+<aside class="quote"><span id="tip"></span></aside>
+<div class="credit"><div>每日要闻<br/><span id="summary"></span></div><div><b>SoParse</b><span class="long">　每日小报</span><br/>bot.xibot.top</div></div></section></article>
+<nav class="tools" aria-label="小报操作" hidden>
+<div class="browse"><button id="prev" aria-label="上一期" title="上一期" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<label class="picker"><span id="selected" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><select id="issues" aria-label="选择小报日期"></select></label>
+<button id="next" aria-label="下一期" title="下一期" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+<button id="today">最新一期</button>
+<div class="actions"><button id="copy" aria-label="复制全文"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM5 15H4V3h11v2"/></svg><span>复制<span class="wide">全文</span></span></button>
+<button id="save" aria-label="保存长图"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>保存<span class="wide">长图</span></span></button></div>
+<div id="notice" role="status" hidden></div></nav></main>
+<dialog id="output" aria-labelledby="help"><header><span id="help"></span><button id="close" aria-label="关闭"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><textarea hidden readonly aria-label="小报全文"></textarea><img id="preview" hidden alt="长按保存每日小报"/></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const state=$('#state'), notice=$('#notice'), prev=$('#prev'), next=$('#next');
+const copy=$('#copy'), day=$('#date'), box=$('article'), nav=$('nav');
+const shift=(date,days)=>new Date(Date.parse(date)+days*86400000).toISOString().slice(0,10);
+const short=date=>Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日';
+const weekday=date=>'星期'+'日一二三四五六'[new Date(date).getUTCDay()];
+let current='', latest='', first='', text='';
+
+function lunar(d){
+ try{
+ const parts=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Shanghai'}).formatToParts(new Date(d.date+'T04:00:00Z'));
+ const pick=t=>parts.find(x=>x.type===t).value;
+ const n=+pick('day'),w='〇一二三四五六七八九';const x=n===10?'初十':n===20?'二十':n===30?'三十':('初十廿'[Math.floor(n/10)]+w[n%10]);
+ return pick('yearName')+'年'+pick('month')+x
+ }catch{return d.lunar_date||''}
+}
+const save=$('#save'),preview=$('#preview');
+const dialog=$('#output'), field=$('textarea'), issues=$('#issues'), newest=$('#today');
+let pending=false, timer;
+function tell(message, delay=3600) {
+  clearTimeout(timer);
+  notice.textContent=message;
+  notice.hidden=!message;
+  if(message) timer=setTimeout(()=>{notice.hidden=true},delay);
+}
+
+$('#close').onclick=()=>dialog.close();
+dialog.onclose=()=>{
+  preview.removeAttribute('src');
+  field.value='';
+};
+function openOutput(image){
+  $('#help').textContent=image?'长按图片保存':'长按复制小报全文';
+  preview.hidden=!image;
+  field.hidden=image;
+  dialog.showModal();
+  dialog.scrollTop=0;
+  if(!image) field.select();
+}
+
+save.onclick=async()=>{
+  if(!current || pending)return;
+  pending=true;
+  controls();
+  tell('正在生成长图…');
+  let paper;
+  try{
+ await document.fonts.ready;
+ paper=box.cloneNode(true);paper.style.cssText='position:absolute;top:0;left:-15000px;width:1344px;pointer-events:none';paper.setAttribute('aria-hidden','true');document.body.appendChild(paper);
+ const h=Math.ceil(paper.getBoundingClientRect().height);paper.remove();paper.removeAttribute('style');
+ const xml=new XMLSerializer().serializeToString(paper);
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="'+h+'"><foreignObject x="0" y="0" width="1344" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml"><style>'+$('#style').textContent+'</style>'+xml+'</div></foreignObject></svg>';
+ const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
+ const c=document.createElement('canvas');c.width=1344;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(im,0,0);
+ const png=c.toDataURL('image/png');if(png.length<45000)throw Error();
+    tell('');
+    if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Mac/i.test(navigator.platform))){
+      preview.src=png;
+      openOutput(true);
+    }else{
+      const a=document.createElement('a');
+      a.download='SoParse-每日小报-'+current+'.png';
+      a.href=png;
+      a.click();
+    }
+  }catch{
+    tell('当前浏览器无法生成长图，可以复制全文。');
+  }finally{
+    if(paper)paper.remove();
+    pending=false;
+    controls();
+  }
+};
+
+function controls(){
+  nav.hidden=!current;
+  nav.setAttribute('aria-busy',String(pending));
+  issues.disabled=save.disabled=copy.disabled=newest.disabled=pending;
+  prev.disabled=pending || !current || current<=first;
+  next.disabled=pending || !current || current>=latest;
+  issues.value=current;
+}
+
+function show(d){
+  current=d.date;
+  latest=d.latest;
+  first=d.first;
+  day.dateTime=current;
+  day.textContent=current.slice(0,4)+'年'+short(current);
+  $('#week').textContent=weekday(current);
+  const moon=lunar(d);
+  $('#lunar').textContent=moon?'农历 · '+moon:'';
+  $('.calendar i').hidden=!moon;
+  const clock=d.updated?.match(/\b\d{2}:\d{2}\b/)?.[0];
+  $('#summary').textContent='共 '+d.news.length+' 条新闻'+(clock?' · '+clock+' 更新':'');
+  document.title=day.textContent+' 每日小报 · SoParse';
+  $('#news').replaceChildren(...d.news.map((line,i)=>{
+    const e=document.createElement('li'), num=document.createElement('small'), s=document.createElement('span');
+    num.textContent=i+1;
+    num.setAttribute('aria-hidden','true');
+    s.textContent=line;
+    e.append(num,s);
+    return e;
+  }));
+  $('aside').hidden=!d.tip;
+  $('#tip').textContent=d.tip||'';
+  const options=Array.from({length:d.limit},(_,i)=>{
+    const date=shift(latest,-i);
+    const label=(i===0?'最新一期 · ':'')+date.replaceAll('-','/')+' '+weekday(date);
+    return new Option(label,date,false,date===current);
+  });
+  issues.replaceChildren(...options);
+  issues.setAttribute('aria-label','选择日期，最近 '+d.limit+' 期');
+  $('#selected').textContent=current===latest?'近 '+d.limit+' 期':short(current);
+  text=['SoParse · 每日小报',day.textContent+' '+weekday(current),'',
+    ...d.news.map((line,i)=>(i+1)+'. '+line),
+    d.tip?'\n今日微语 · '+d.tip:'','https://xibot.top/60s?date='+current].join('\n');
+  box.hidden=false;
+  state.hidden=true;
+  history.replaceState(null,'',location.pathname+(latest===current?'':'?date='+current));
+  window.scrollTo(0,0);
+}
+
+async function load(date='',message=''){
+  if(pending)return;
+  pending=true;
+  controls();
+  const request=new AbortController();
+  const timeout=setTimeout(()=>request.abort(),15000);
+  if(current)tell('正在读取小报…');
+  else state.textContent='正在读取小报…';
+  try{
+    const r=await fetch('/api/daily'+(date?'?date='+encodeURIComponent(date):''),{
+      signal:request.signal, credentials:'omit',cache:'no-store'
+    });
+    const {data:d}=await r.json();
+    if(date && [400,404,410].includes(r.status)){
+      const reason=r.status===410?'小报仅保留最近 '+d.limit+' 期':'所选日期暂无小报';
+      if(current && r.status!==410){tell(reason);return}
+      pending=false;
+      return await load('',reason+'，已显示最新一期。');
+    }
+    if(!r.ok || !d?.news?.length || (date && date!==d.date) ||
+        !Number.isInteger(d.limit) || d.limit<1 || d.limit>366 ||
+        d.first!==shift(d.latest,1-d.limit) || d.date<d.first || d.date>d.latest) throw Error();
+    show(d);
+    tell(message,5500);
+  }catch{
+    if(current){tell('暂时无法读取这一期，请稍后再试。');return}
+    state.textContent='暂时无法读取小报。';
+    const retry=document.createElement('button');
+    retry.textContent='重新加载';
+    retry.onclick=()=>load(date);
+    state.append(retry);
+  }finally{
+    clearTimeout(timeout);
+    pending=false;
+    controls();
+  }
+}
+
+prev.onclick=()=>load(shift(current,-1));
+next.onclick=()=>load(shift(current,1));
+newest.onclick=()=>load();
+issues.onchange=()=>load(issues.value===latest?'':issues.value);
+copy.onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(text);
+    tell('已复制小报全文',1800);
+  }catch{
+    field.value=text;
+    openOutput(false);
+  }
+};
+load(new URLSearchParams(location.search).get('date')||'');
+</script>
+</body>
+</html>

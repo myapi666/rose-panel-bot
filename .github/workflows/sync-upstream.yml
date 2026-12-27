@@ -43,7 +43,8 @@ jobs:
           fi
           git diff --cached --exit-code --name-only -- .github/workflows web/src/lib/brand.js \
             web/public/tip-wx.webp web/public/tip-zfb.webp src/worker/vps.js \
-            web/src/components/VpsTab.jsx web/src/styles/vps.css
+            web/src/components/VpsTab.jsx web/src/styles/vps.css \
+            src/worker/daily.js web/public/60s tests/daily.test.mjs
 
           require_text() {
             git grep --cached -F -e "$2" -- "$1" >/dev/null
@@ -76,11 +77,23 @@ jobs:
           require_text web/src/App.jsx "effectiveTab === 'vps' && <VpsTab"
           require_text web/src/components/VpsTab.jsx 'https://t.me/DunHuoMiaoBot'
           require_text src/worker/vps.js 'https://vps.meuxi.com/api/snapshot'
+          require_text src/worker/api.js "import { handleDaily } from './daily.js';"
+          require_text src/worker/api.js "path === '/api/daily'"
+          require_text src/worker/api.js 'return handleDaily(url);'
+          require_text src/worker/index.js 'return await handleApiRequest(request, env, url, ctx);'
+          require_text wrangler.toml '"/api/*"'
+          require_text wrangler.toml 'directory = "./dist"'
+          require_text vite.config.js "root: 'web'"
+          require_text vite.config.js "outDir: '../dist'"
+          require_text src/worker/daily.js 'const ISSUE_LIMIT = 30;'
+          require_text web/public/60s/index.html "fetch('/api/daily'"
+          node --test tests/daily.test.mjs
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
           for value in 'displayName: BRAND_NAME' 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md' \
-            'name: BRAND_NAME' 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/'; do
+            'name: BRAND_NAME' 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/' \
+            "id: 'site-60s'" '每日小报' 'https://bot.xibot.top/60s/'; do
             grep -F -- "$value" <<< "$defaults" >/dev/null
           done
           require_text "$config" "saved?.profile?.displayName === 'RosePanel'"
@@ -126,3 +139,33 @@ jobs:
             git commit --no-edit
             git push origin HEAD:main
           fi
+
+      - name: Verify the Cloudflare daily page and retention after sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { setTimeout as wait } from 'node:timers/promises';
+          const html = readFileSync('web/public/60s/index.html', 'utf8').replaceAll('\r\n', '\n');
+          const get = path => fetch('https://bot.xibot.top' + path, { signal: AbortSignal.timeout(12000) });
+          for (let attempt = 1; ; attempt++) {
+            try {
+              const page = await get('/60s/');
+              assert.ok(page.ok && (await page.text()).replaceAll('\r\n', '\n') === html, 'Unexpected daily page');
+              const latest = await get('/api/daily');
+              const { data } = await latest.json();
+              assert.ok(latest.ok && data.limit === 30 && data.news?.length, 'Unexpected daily response');
+              const expired = new Date(Date.parse(data.latest) - 30 * 86400000).toISOString().slice(0, 10);
+              const res = await get('/api/daily?date=' + expired);
+              assert.equal(res.status, 410);
+              assert.ok(!(await res.json()).data?.news);
+              console.log('Cloudflare daily page and 30-issue retention verified');
+              break;
+            } catch (err) {
+              if (attempt >= 5) throw err;
+              await wait(15000);
+            }
+          }
+          NODE

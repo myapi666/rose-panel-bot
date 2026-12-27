@@ -761,6 +761,16 @@ export const DEFAULT_CONFIG = {
       badge: '补货提醒',
       visibility: 'public',
     },
+    {
+      id: 'site-60s',
+      name: '每日小报',
+      url: 'https://bot.xibot.top/60s/',
+      description: '每天 60 秒，读懂世界大事',
+      category: '资讯',
+      icon: '📰',
+      badge: '60s',
+      visibility: 'public',
+    },
   ],
   probe: {
     provider: 'komari', // komari | nezha | nodeget | json

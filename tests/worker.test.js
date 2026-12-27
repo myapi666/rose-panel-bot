@@ -5514,7 +5514,7 @@ describe('SoParse defaults and saved examples', () => {
     category: '导航', icon: '🧭', badge: '直达', visibility: 'public',
   };
 
-  it('publishes three sites and the project GitHub link on a fresh install', async () => {
+  it('publishes four sites and the project GitHub link on a fresh install', async () => {
     const env = makeEnv({ TOPIC_MAP: createMemoryKV() });
     const cfg = await loadPanelConfig(env);
     expect(cfg.profile.displayName).toBe('SoParse');
@@ -5525,6 +5525,7 @@ describe('SoParse defaults and saved examples', () => {
       ['site-blog', 'SoParse', 'https://soparse.com/', 'public'],
       ['site-nav', '探宝猫', 'https://so.soparse.com/', 'public'],
       ['site-vps', '蹲货喵', 'https://vps.meuxi.com/', 'public'],
+      ['site-60s', '每日小报', 'https://bot.xibot.top/60s/', 'public'],
     ]);
   });
 

@@ -2,6 +2,7 @@
 
 import { sendTestProbeAlert } from './alerts.js';
 import { handleVpsStock } from './vps.js';
+import { handleDaily } from './daily.js';
 import {
   getBlockedSpamCount,
   getBlockedSpamOverview,
@@ -204,6 +205,11 @@ function collectConfiguredStickerFileIds(cfg) {
 export async function handleApiRequest(request, env, url, ctx = null) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
+
+  if (path === '/api/daily') {
+    if (method !== 'GET') return json({ ok: false, error: 'Method not allowed' }, 405);
+    return handleDaily(url);
+  }
 
   if (path === '/api/vps/stock') {
     if (method !== 'GET') return json({ ok: false, error: 'Method not allowed' }, 405);
