@@ -20,7 +20,8 @@ it('shows public contact links once in both the personal card and the signed-in 
     expect(view.match(/联系与社交/g)).toHaveLength(1);
     expect(view).toContain('Telegram 私聊');
     expect(view).toContain('href="https://t.me/meuxibot"');
-    expect(view).toContain('aria-label="分享到 Telegram"');
+    expect(view).not.toContain('aria-label="分享到 Telegram"');
+    expect(view.match(/<\/svg>\s*分享(?:名片)?<\/button>/g)).toHaveLength(1);
     expect(view).toContain('GitHub');
   }
 });

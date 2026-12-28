@@ -461,16 +461,6 @@ function TicketTab({
                   <Copy size={15} color="var(--text-muted)" />
                 </button>
               )}
-              {isBotLink && (
-                <button
-                  type="button"
-                  className="btn btn-soft btn-sm"
-                  aria-label={L('分享到 Telegram', 'Share to Telegram')}
-                  onClick={() => openExternalUrl(telegramShareUrl(item.url))}
-                >
-                  <Share2 size={14} /> {L('分享', 'Share')}
-                </button>
-              )}
             </div>
           );
         })}

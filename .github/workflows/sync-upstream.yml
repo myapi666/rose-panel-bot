@@ -94,7 +94,8 @@ jobs:
           require_text web/src/App.jsx "label: L('AI 客服', 'AI Support')"
           require_text web/src/components/SitesTab.jsx 'onOpenSite(site)'
           require_text web/src/lib/support.js 'https://saas.xibot.top/telegram/support'
-          require_text web/src/components/TicketTab.jsx 'telegramShareUrl(item.url)'
+          require_text web/src/components/TicketTab.jsx 'telegramShareUrl(copyShareUrl)'
+          if git grep --cached -F -e 'telegramShareUrl(item.url)' -- web/src/components/TicketTab.jsx; then exit 1; fi
           node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
 
           config=src/worker/config.js
