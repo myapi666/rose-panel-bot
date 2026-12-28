@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import TicketTab from '../web/src/components/TicketTab.jsx';
 import { getMemberTicket } from '../src/worker/checkin.js';
 import { DEFAULT_CONFIG } from '../src/worker/config.js';
-import { openSiteWithTelegramSupport } from '../web/src/lib/support.js';
+import { getSiteUrl, openSiteWithTelegramSupport } from '../web/src/lib/support.js';
 import { openExternalUrl, telegramShareUrl } from '../web/src/lib/telegram.js';
 
 it('shows public contact links once in both the personal card and the signed-in community ticket', async () => {
@@ -30,7 +30,9 @@ it('opens the dedicated support page and Telegram share link in a browser withou
   const open = vi.fn();
   vi.stubGlobal('window', { open, Telegram: { WebApp: { initData: '', openTelegramLink: openLink } } });
   try {
-    await openSiteWithTelegramSupport({ url: 'https://saas.xibot.top/chat' }, vi.fn());
+    const supportSite = { url: 'https://saas.xibot.top/chat' };
+    expect(getSiteUrl(supportSite)).toBe('https://saas.xibot.top/telegram/support');
+    await openSiteWithTelegramSupport(supportSite, vi.fn());
     expect(open).toHaveBeenCalledWith('https://saas.xibot.top/telegram/support', '_blank', 'noopener,noreferrer');
     const share = telegramShareUrl('https://t.me/meuxibot/panel?startapp=src_link');
     expect(new URL(share).searchParams.get('url')).toBe('https://t.me/meuxibot/panel?startapp=src_link');

@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { localizeDefaultField } from '../lib/language.js';
 import { copyText, haptic } from '../lib/telegram.js';
-import { isSupportSite } from '../lib/support.js';
+import { getSiteUrl, isSupportSite } from '../lib/support.js';
 import QuotaCard from './QuotaCard.jsx';
 
 const ALL_CAT = '__all__';
@@ -314,7 +314,7 @@ export default function SitesTab({
                     className="icon-btn"
                     title={L('复制链接', 'Copy link')}
                     onClick={async () => {
-                      const ok = await copyText(site.url);
+                      const ok = await copyText(getSiteUrl(site));
                       onToast(ok ? L('已复制站点链接', 'Site link copied') : L('复制失败', 'Copy failed'));
                     }}
                   >

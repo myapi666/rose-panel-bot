@@ -9,14 +9,13 @@ export function isSupportSite(site) {
   return site?.url === CHAT_URL || site?.url === SUPPORT_URL;
 }
 
-export async function openSiteWithTelegramSupport(site, setOpening) {
-  if (!isSupportSite(site)) {
-    openExternalUrl(site?.url);
-    return;
-  }
+export function getSiteUrl(site) {
+  return isSupportSite(site) ? SUPPORT_URL : site?.url;
+}
 
-  if (!getTelegramInitData()) {
-    openExternalUrl(SUPPORT_URL);
+export async function openSiteWithTelegramSupport(site, setOpening) {
+  if (!isSupportSite(site) || !getTelegramInitData()) {
+    openExternalUrl(getSiteUrl(site));
     return;
   }
 
