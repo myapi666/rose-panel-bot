@@ -5526,6 +5526,7 @@ describe('SoParse defaults and saved examples', () => {
       ['site-nav', '探宝猫', 'https://so.soparse.com/', 'public'],
       ['site-vps', '蹲货喵', 'https://vps.meuxi.com/', 'public'],
       ['site-60s', '每日小报', 'https://bot.xibot.top/60s/', 'public'],
+      ['site-ai-support', 'AI 客服', 'https://saas.xibot.top/chat', 'public'],
     ]);
   });
 
@@ -7194,7 +7195,7 @@ describe('Daily blocked spam counter & admin bootstrap status fields (v1.10)', (
 
 describe('Customizable navigation order (v1.10)', () => {
   it('validates navOrder (drops unknown IDs, deduplicates, appends missing), preserves default for legacy configs, and exposes navOrder in public config', async () => {
-    expect(DEFAULT_CONFIG.ui.navOrder).toEqual(['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard']);
+    expect(DEFAULT_CONFIG.ui.navOrder).toEqual(['profile', 'sites', 'probe', 'visitors', 'leaderboard']);
 
     // Drops unknown IDs, deduplicates, fills missing known IDs in default order
     expect(normalizeNavOrder(['visitors', 'bogus', 'probe', 'visitors', 'evil'])).toEqual([
@@ -7202,7 +7203,6 @@ describe('Customizable navigation order (v1.10)', () => {
       'probe',
       'profile',
       'sites',
-      'vps',
       'leaderboard',
     ]);
     expect(normalizeNavOrder(null)).toEqual(DEFAULT_NAV_ORDER);
@@ -7215,13 +7215,13 @@ describe('Customizable navigation order (v1.10)', () => {
     const loadedLegacy = await loadPanelConfig(env);
     expect(loadedLegacy.ui.navOrder).toEqual(DEFAULT_NAV_ORDER);
     const oldOrder = ['sites', 'profile', 'probe', 'visitors', 'leaderboard'];
-    expect(normalizeNavOrder(oldOrder)).toEqual([...oldOrder, 'vps']);
+    expect(normalizeNavOrder([...oldOrder, 'vps'])).toEqual(oldOrder);
 
     // Saving custom order normalizes and persists cleanly
     const saved = await savePanelConfig(env, {
       ui: { navOrder: ['visitors', 'invalid_tab', 'sites', 'visitors'] },
     });
-    expect(saved.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'vps', 'probe', 'leaderboard']);
+    expect(saved.ui.navOrder).toEqual(['visitors', 'sites', 'profile', 'probe', 'leaderboard']);
 
     // Public config exposes navOrder for BOTH guests and admins
     const guestPublic = sanitizePublicConfig(saved, env, false);
@@ -8733,12 +8733,12 @@ describe('Cloudflare D1 Stage 2 store: cursor pagination, around jump, LIKE sear
   });
 
   it('validates chatRetentionDays whitelist and deletes expired D1 messages + paired message_links in bounded batches without KV writes or re-migration', async () => {
-    expect(CHAT_RETENTION_DAYS_OPTIONS).toEqual([0, 180, 365]);
+    expect(CHAT_RETENTION_DAYS_OPTIONS).toEqual([0, 30, 180, 365]);
     expect(normalizeChatRetentionDays(0)).toBe(0);
     expect(normalizeChatRetentionDays(180)).toBe(180);
     expect(normalizeChatRetentionDays(365)).toBe(365);
     expect(normalizeChatRetentionDays(1)).toBe(0);
-    expect(normalizeChatRetentionDays(30)).toBe(0);
+    expect(normalizeChatRetentionDays(30)).toBe(30);
     expect(normalizeChatRetentionDays(-10)).toBe(0);
     expect(normalizeChatRetentionDays('invalid')).toBe(0);
 
@@ -8834,10 +8834,10 @@ describe('Cloudflare D1 Stage 2 store: cursor pagination, around jump, LIKE sear
     expect(day1.hasMoreExpired).toBe(true);
     expect((await db.prepare(`SELECT COUNT(*) AS cnt FROM messages WHERE uid = '92301'`).first()).cnt).toBe(5);
 
-    // Day 2 scheduled cron with saved config `chatRetentionDays: 180` finishes the remaining 3 expired messages
+    // Day 2 scheduled cron with saved config `chatRetentionDays: 30` finishes the remaining 3 expired messages
     // AND writes 0 KV keys during scheduled execution
-    await savePanelConfig(env, { pmBot: { chatRetentionDays: 180 } });
-    expect((await loadPanelConfig(env)).pmBot.chatRetentionDays).toBe(180);
+    await savePanelConfig(env, { pmBot: { chatRetentionDays: 30 } });
+    expect((await loadPanelConfig(env)).pmBot.chatRetentionDays).toBe(30);
 
     const kvPutSpy = vi.spyOn(kv, 'put');
     const kvDeleteSpy = vi.spyOn(kv, 'delete');

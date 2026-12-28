@@ -85,7 +85,7 @@ import {
   StarSupportBanner,
 } from './WhatsNewModal.jsx';
 
-const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
+const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
 
 function formatTrackDuration(seconds = 0) {
   const total = Math.round(Number(seconds) || 0);
@@ -169,12 +169,12 @@ const SUPPORT_USDT_TRC20 = 'TUHt9QPmqkjDXn9CrLXgsxYKT8nwoxydBp';
 
 function SupportRoseSection({ onToast }) {
   const { L } = useI18n();
-  const [payMethod, setPayMethod] = useState('afdian');
+  const [payMethod, setPayMethod] = useState('afdian'); // 'afdian' | 'usdt'
   const [qrMatrix, setQrMatrix] = useState(null);
   const [copiedAddr, setCopiedAddr] = useState(false);
-  const copyTimerRef = React.useRef(null);
   const [roseTaps, setRoseTaps] = useState(0);
   const [stampPop, setStampPop] = useState(false);
+  const copyTimerRef = React.useRef(null);
   const stampTimerRef = React.useRef(null);
 
   useEffect(
@@ -185,6 +185,7 @@ function SupportRoseSection({ onToast }) {
     []
   );
 
+  // Lazy-generate the crisp vector QR only when the owner switches to the USDT tab
   useEffect(() => {
     if (payMethod !== 'usdt' || qrMatrix) return undefined;
     let cancelled = false;
@@ -211,10 +212,8 @@ function SupportRoseSection({ onToast }) {
   }, [payMethod, qrMatrix]);
 
   const handleCopyUsdt = async () => {
-    const copied = await copyText(SUPPORT_USDT_TRC20).catch(() => false);
-    if (!copied) {
-      setCopiedAddr(false);
-      onToast(L('复制失败，请手动复制地址', 'Copy failed. Please copy the address manually.'));
+    if (!(await copyText(SUPPORT_USDT_TRC20).catch(() => false))) {
+      onToast(L('复制失败，请长按地址手动复制', 'Copy failed. Select the address to copy it.'));
       return;
     }
     haptic('success');
@@ -240,28 +239,29 @@ function SupportRoseSection({ onToast }) {
     if (next === 1) {
       onToast(L('收到一朵小红花 🌹 谢谢支持！', 'Received a rose 🌹 Thank you!'));
     } else if (next === 5) {
-      onToast(L('玫瑰盛开啦 💐 感谢一路支持 SoParse！', 'A full bouquet 💐 Thanks for supporting SoParse!'));
+      onToast(L('玫瑰盛开啦 💐 感谢一路陪伴 SoParse！', 'Full bouquet unlocked 💐 Thanks for riding with SoParse!'));
     }
   };
 
   return (
     <div className="support-rose-page">
+      {/* Original RosePanel Ticket Stub Card */}
       <div className="support-ticket-card">
         <div className="support-ticket-top">
           <div className="support-ticket-serial">
-            <span>SoParse · OPEN SOURCE</span>
+            <span>SOPARSE · OPEN SOURCE</span>
             <span className="support-serial-badge">AD-FREE · NO. ∞</span>
           </div>
 
           <div className="support-ticket-head">
             <div className="support-ticket-copy">
               <h3 className="support-ticket-title">
-                {L('支持 SoParse', 'Support SoParse')}
+                {L('请 SoParse 喝杯咖啡', 'Buy SoParse a Coffee')}
               </h3>
               <p className="support-ticket-desc">
                 {L(
-                  '如果 SoParse 定制版帮到了你，欢迎赞助 SoParse，或在 GitHub 上点个 Star。',
-                  'If the SoParse edition helps you, support SoParse or give the project a star on GitHub.'
+                  '永久免费开源、零广告、数据全留在你自己的 Cloudflare。喜欢的话，欢迎支持 SoParse 或留一颗 Star。',
+                  'Free, open-source, ad-free, and 100% hosted on your own Cloudflare. If it helps you, support SoParse or leave a Star.'
                 )}
               </p>
             </div>
@@ -277,33 +277,41 @@ function SupportRoseSection({ onToast }) {
           </div>
         </div>
 
+        {/* Authentic RosePanel Perforated Tear Line */}
         <div className="support-ticket-tear" aria-hidden="true">
           <span className="support-tear-notch left" />
           <span className="support-tear-dash" />
           <span className="support-tear-notch right" />
         </div>
 
+        {/* Bottom Stub: 2-Tab Payment Switcher */}
         <div className="support-ticket-stub">
-          <div className="support-pay-tabs">
-            {[
-              ['afdian', L('爱发电', 'Afdian')],
-              ['wx', L('微信', 'WeChat')],
-              ['zfb', L('支付宝', 'Alipay')],
-              ['usdt', 'USDT'],
-            ].map(([method, label]) => (
-              <button
-                key={method}
-                type="button"
-                aria-pressed={payMethod === method}
-                className={`support-pay-tab ${payMethod === method ? 'active' : ''}`}
-                onClick={() => {
-                  haptic('light');
-                  setPayMethod(method);
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="support-pay-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={payMethod === 'afdian'}
+              className={`support-pay-tab ${payMethod === 'afdian' ? 'active' : ''}`}
+              onClick={() => {
+                haptic('light');
+                setPayMethod('afdian');
+              }}
+            >
+              <Coffee size={14} />
+              <span>{L('爱发电', 'Afdian')}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={payMethod === 'usdt'}
+              className={`support-pay-tab ${payMethod === 'usdt' ? 'active' : ''}`}
+              onClick={() => {
+                haptic('light');
+                setPayMethod('usdt');
+              }}
+            >
+              <span>🪙 USDT (TRC20)</span>
+            </button>
           </div>
 
           {payMethod === 'afdian' ? (
@@ -329,21 +337,21 @@ function SupportRoseSection({ onToast }) {
                 }}
               >
                 <Coffee size={15} />
-                <span>{L('在爱发电支持 SoParse', 'Support SoParse on Afdian')}</span>
+                <span>{L('前往爱发电请杯咖啡', 'Open Afdian')}</span>
                 <ArrowUpRight size={15} />
               </button>
             </div>
-          ) : payMethod === 'usdt' ? (
+          ) : (
             <div className="support-usdt-pane">
-              <div className="support-qr-box" role="img" aria-label={L('USDT TRC20 收款二维码', 'USDT TRC20 QR Code')}>
+              <div className="support-qr-box" aria-label={L('USDT TRC20 收款二维码', 'USDT TRC20 QR Code')}>
                 {qrMatrix ? (
                   <svg
-                    viewBox={`-4 -4 ${qrMatrix.count + 8} ${qrMatrix.count + 8}`}
+                    viewBox={`-2 -2 ${qrMatrix.count + 4} ${qrMatrix.count + 4}`}
                     width="156"
                     height="156"
                     shapeRendering="crispEdges"
                   >
-                    <rect x="-4" y="-4" width={qrMatrix.count + 8} height={qrMatrix.count + 8} fill="#ffffff" />
+                    <rect x="-2" y="-2" width={qrMatrix.count + 4} height={qrMatrix.count + 4} fill="#ffffff" />
                     {qrMatrix.cells.map(([x, y], idx) => (
                       <rect key={idx} x={x} y={y} width="1" height="1" fill="#111111" />
                     ))}
@@ -367,33 +375,10 @@ function SupportRoseSection({ onToast }) {
 
               <p className="support-usdt-warn">
                 {L(
-                  '仅接收 TRON (TRC20) 网络的 USDT。请核对网络和地址，误转可能导致资金丢失。',
-                  'Send USDT only on TRON (TRC20). Check the network and address to avoid losing funds.'
+                  '仅接收 TRC20 网络的 USDT，转账前请核对链与地址。',
+                  'TRON (TRC20) USDT only — double-check network & address before sending.'
                 )}
               </p>
-            </div>
-          ) : (
-            <div className="support-afdian-pane" style={{ textAlign: 'center' }}>
-              <img
-                src={payMethod === 'wx' ? '/tip-wx.webp' : '/tip-zfb.webp'}
-                alt={payMethod === 'wx'
-                  ? L('SoParse 微信收款码', 'SoParse WeChat Pay QR code')
-                  : L('SoParse 支付宝收款码', 'SoParse Alipay QR code')}
-                style={{ width: '100%', maxWidth: 280, height: 'auto' }}
-              />
-              <p className="support-coffee-sub">
-                {payMethod === 'wx'
-                  ? L('请用微信扫码支持 SoParse', 'Scan with WeChat to support SoParse')
-                  : L('请用支付宝扫码支持 SoParse', 'Scan with Alipay to support SoParse')}
-              </p>
-              <button
-                type="button"
-                className="btn btn-subtle btn-block"
-                onClick={() => openExternalUrl('https://soparse.com/donate')}
-              >
-                {L('前往 SoParse 打赏页', 'Open the SoParse donation page')}
-                <ArrowUpRight size={15} />
-              </button>
             </div>
           )}
         </div>
@@ -422,20 +407,20 @@ function SupportRoseSection({ onToast }) {
           className="support-free-tile"
           onClick={() => {
             haptic('light');
-            openExternalUrl('https://soparse.com/');
+            openExternalUrl('https://soparse.com/donate');
           }}
         >
           <div className="support-free-top">
-            <Globe size={17} color="var(--accent)" />
+            <MessageSquare size={17} color="var(--accent)" />
             <ArrowUpRight size={14} className="support-row-arrow" />
           </div>
-          <div className="support-free-title">{L('访问 SoParse 主站', 'Visit SoParse')}</div>
-          <div className="support-free-sub">{L('了解 SoParse 的服务', 'Explore SoParse services')}</div>
+          <div className="support-free-title">{L('微信与支付宝', 'WeChat & Alipay')}</div>
+          <div className="support-free-sub">{L('打开 SoParse 收款码', 'Open the SoParse payment page')}</div>
         </button>
       </div>
 
       <div className="support-footnote">
-        {L('感谢你支持 SoParse 🌹', 'Thank you for supporting SoParse 🌹')}
+        {L('Made with 🌹 by RosePanel · 感谢每一位开源同行者', 'Made with 🌹 by RosePanel · Thanks for being part of open source')}
       </div>
     </div>
   );
@@ -1654,7 +1639,6 @@ export default function SettingsDrawer({
           const navMeta = {
             profile: { label: enableCheckin ? L('票根', 'Ticket') : L('名片', 'Card'), note: '' },
             sites: { label: L('小站', 'Sites'), note: '' },
-            vps: { label: L('蹲货喵', 'VPS'), note: L('库存与补货', 'Stock & restocks') },
             probe: {
               label: L('探针', 'Probe'),
               note:
@@ -5850,6 +5834,7 @@ export default function SettingsDrawer({
                         { days: 0, label: L('永久保留', 'Forever') },
                         { days: 365, label: L('保留 1 年', '1 Year') },
                         { days: 180, label: L('保留 6 个月', '6 Months') },
+                        { days: 30, label: L('保留 30 天', '30 Days') },
                       ].map((opt) => {
                         const active = Number(draft.pmBot?.chatRetentionDays || 0) === opt.days;
                         return (
@@ -5871,10 +5856,10 @@ export default function SettingsDrawer({
                       {Number(draft.pmBot?.chatRetentionDays || 0) > 0
                         ? L(
                             `每日定时任务将分批清理超过 ${
-                              Number(draft.pmBot?.chatRetentionDays) === 365 ? '1 年' : '6 个月'
+                              Number(draft.pmBot?.chatRetentionDays) + ' 天'
                             } 的 D1 聊天消息与对应链接（单次最多约 2,500 条，历史消息较多时会在几天内自动清完；0 KV 写入，KV 旧备份不删）。若同账号多实例共用 rose-panel-bot 库，请先为各实例配置独立的 database_name。`,
                             `Daily cron prunes D1 messages & links older than ${
-                              Number(draft.pmBot?.chatRetentionDays) === 365 ? '1 year' : '6 months'
+                              Number(draft.pmBot?.chatRetentionDays) + ' days'
                             } in batches (up to ~2,500/run, 0 KV writes, KV backup untouched). Give each Worker its own database_name if running multiple instances.`
                           )
                         : L(

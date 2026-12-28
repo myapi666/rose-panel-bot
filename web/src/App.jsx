@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Cat,
   Globe,
   IdCard,
   Music2,
@@ -67,10 +66,11 @@ import {
   normalizeThemePreset,
 } from './lib/themes.js';
 import { useMusicPlayer } from './lib/useMusicPlayer.js';
+import { resolvePanelTracks } from './lib/panelMusic.js';
 
-const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v2:';
+const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v3:';
 const THEME_MODE_STORAGE_KEY = 'rose_panel_theme_mode';
-const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
+const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
 
 function sortNavItemsByOrder(items, rawOrder) {
   const order = Array.isArray(rawOrder) && rawOrder.length > 0 ? rawOrder : DEFAULT_NAV_ORDER;
@@ -344,7 +344,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState(() => {
     const target = getLaunchTarget();
-    return DEFAULT_NAV_ORDER.includes(target.tab) ? target.tab : '';
+    return target.tab === 'vps' || DEFAULT_NAV_ORDER.includes(target.tab) ? target.tab : '';
   });
   const [deepVisitorId, setDeepVisitorId] = useState('');
   const [visitorFilterPreset, setVisitorFilterPreset] = useState('');
@@ -455,7 +455,7 @@ export default function App() {
 
   const musicTracks = useMemo(() => {
     const mc = bootstrap?.config?.music;
-    return mc && mc.enabled !== false && Array.isArray(mc.tracks) ? mc.tracks : [];
+    return resolvePanelTracks(mc);
   }, [bootstrap?.config?.music]);
 
   const setLocalLanguage = useCallback((nextLang) => {
@@ -481,6 +481,10 @@ export default function App() {
   const sendTrackToDm = useCallback(
     async (track) => {
       if (!track?.id || sendingTrackRef.current) return;
+      if (track.local) {
+        openExternalUrl(new URL(track.streamUrl, window.location.origin).href);
+        return;
+      }
       sendingTrackRef.current = track.id;
       haptic('medium');
       const rawBot = String(bootstrap?.config?.bot?.username || '').replace(/^@/, '').trim();
@@ -688,7 +692,7 @@ export default function App() {
         if (target.tab === 'visitors' && res.isAdmin) {
           setActiveTab('visitors');
           if (target.visitorId) setDeepVisitorId(target.visitorId);
-        } else if (target.tab !== 'visitors' && DEFAULT_NAV_ORDER.includes(target.tab)) {
+        } else if (target.tab === 'vps' || (target.tab !== 'visitors' && DEFAULT_NAV_ORDER.includes(target.tab))) {
           setActiveTab(target.tab);
         }
       }
@@ -826,8 +830,6 @@ export default function App() {
     navItems.push({ id: 'sites', label: L('小站', 'Sites'), icon: Globe });
   }
 
-  navItems.push({ id: 'vps', label: L('蹲货喵', 'VPS'), icon: Cat });
-
   if (showProbeTab) {
     navItems.push({ id: 'probe', label: L('探针', 'Probe'), icon: Server });
   }
@@ -857,7 +859,7 @@ export default function App() {
   const orderedNavItems = sortNavItemsByOrder(navItems, bootstrap?.config?.ui?.navOrder);
   const defaultTab = orderedNavItems[0]?.id || 'profile';
   const effectiveTab =
-    activeTab && orderedNavItems.some((item) => item.id === activeTab) ? activeTab : defaultTab;
+    activeTab === 'vps' || orderedNavItems.some((item) => item.id === activeTab) ? activeTab : defaultTab;
   const switchTab = (nextTab) => {
     if (nextTab !== effectiveTab) {
       setPetMigration((prev) => ({ fromTab: effectiveTab, seq: prev.seq + 1 }));

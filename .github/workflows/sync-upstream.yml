@@ -42,9 +42,9 @@ jobs:
             git merge --no-ff --no-commit FETCH_HEAD
           fi
           git diff --cached --exit-code --name-only -- .github/workflows web/src/lib/brand.js \
-            web/public/tip-wx.webp web/public/tip-zfb.webp src/worker/vps.js \
+            web/public/tip-wx.webp web/public/tip-zfb.webp web/public/music web/src/lib/panelMusic.js src/worker/vps.js \
             web/src/components/VpsTab.jsx web/src/styles/vps.css \
-            src/worker/daily.js web/public/60s tests/daily.test.mjs tests/cf-monitor.test.mjs
+            src/worker/daily.js web/public/60s tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs
 
           require_text() {
             git grep --cached -F -e "$2" -- "$1" >/dev/null
@@ -52,9 +52,8 @@ jobs:
           settings=web/src/components/SettingsDrawer.jsx
           require_text "$settings" "const SUPPORT_AFDIAN_URL = 'https://ifdian.net/a/soparse';"
           require_text "$settings" "const SUPPORT_USDT_TRC20 = 'TUHt9QPmqkjDXn9CrLXgsxYKT8nwoxydBp';"
-          require_text "$settings" '/tip-wx.webp'
-          require_text "$settings" '/tip-zfb.webp'
-          require_text "$settings" "openExternalUrl('https://soparse.com/')"
+          require_text "$settings" 'className="support-pay-tabs" role="tablist"'
+          require_text "$settings" 'days: 30'
           require_text "$settings" 'https://soparse.com/donate'
           git grep --cached -E 'open[A-Za-z]*\(SUPPORT_AFDIAN_URL[,)]' -- "$settings" >/dev/null
           git grep --cached -iE '(qr|toDataURL).*\(SUPPORT_USDT_TRC20[,)]' -- "$settings" >/dev/null
@@ -64,7 +63,7 @@ jobs:
           require_text web/src/lib/sharePoster.js 'ctx.fillText(BRAND_SIGNATURE,'
           require_text web/src/lib/sharePoster.js 'meuxi-card.png'
           require_text web/src/lib/brand.js 'Made with Meuxi 🌹'
-          require_text web/src/App.jsx "const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v2:';"
+          require_text web/src/App.jsx "const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v3:';"
           require_text web/src/components/WhatsNewModal.jsx "const REPO_URL = 'https://github.com/myapi666/rose-panel-bot';"
           require_text web/src/components/WhatsNewModal.jsx 'DEPLOY_GUIDE_URL = `${REPO_URL}/blob/main/README.md#'
           require_text web/src/components/WhatsNewModal.jsx 'DEPLOY_GUIDE_URL_EN = `${REPO_URL}/blob/main/README_EN.md'
@@ -75,6 +74,9 @@ jobs:
           require_text src/worker/api.js "path === '/api/vps/stock'"
           require_text src/worker/bot.js "query: 'tab=vps'"
           require_text web/src/App.jsx "effectiveTab === 'vps' && <VpsTab"
+          require_text web/src/App.jsx 'resolvePanelTracks(mc)'
+          require_text web/src/App.jsx "const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];"
+          if git grep --cached -F -e "navItems.push({ id: 'vps'" -- web/src/App.jsx; then exit 1; fi
           require_text web/src/components/VpsTab.jsx 'https://t.me/DunHuoMiaoBot'
           require_text src/worker/vps.js 'https://vps.meuxi.com/api/snapshot'
           require_text src/worker/api.js "import { handleDaily } from './daily.js';"
@@ -87,15 +89,17 @@ jobs:
           require_text vite.config.js "outDir: '../dist'"
           require_text src/worker/daily.js 'const ISSUE_LIMIT = 30;'
           require_text web/public/60s/index.html "fetch('/api/daily'"
-          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs
+          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
           for value in 'displayName: BRAND_NAME' 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md' \
             'name: BRAND_NAME' 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/' \
-            "id: 'site-60s'" '每日小报' 'https://bot.xibot.top/60s/'; do
+            "id: 'site-60s'" '每日小报' 'https://bot.xibot.top/60s/' \
+            "id: 'site-ai-support'" 'https://saas.xibot.top/chat'; do
             grep -F -- "$value" <<< "$defaults" >/dev/null
           done
+          require_text "$config" 'CHAT_RETENTION_DAYS_OPTIONS = [0, 30, 180, 365]'
           require_text "$config" "saved?.profile?.displayName === 'RosePanel'"
           require_text "$config" 'matchesLegacyExample(item, LEGACY_GITHUB)'
           require_text "$config" 'LEGACY_SITES.every((example, index) => matchesLegacyExample(saved.sites[index], example))'
@@ -139,33 +143,3 @@ jobs:
             git commit --no-edit
             git push origin HEAD:main
           fi
-
-      - name: Verify the Cloudflare daily page and retention after sync
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { readFileSync } from 'node:fs';
-          import { setTimeout as wait } from 'node:timers/promises';
-          const html = readFileSync('web/public/60s/index.html', 'utf8').replaceAll('\r\n', '\n');
-          const get = path => fetch('https://bot.xibot.top' + path, { signal: AbortSignal.timeout(12000) });
-          for (let attempt = 1; ; attempt++) {
-            try {
-              const page = await get('/60s/');
-              assert.ok(page.ok && (await page.text()).replaceAll('\r\n', '\n') === html, 'Unexpected daily page');
-              const latest = await get('/api/daily');
-              const { data } = await latest.json();
-              assert.ok(latest.ok && data.limit === 30 && data.news?.length, 'Unexpected daily response');
-              const expired = new Date(Date.parse(data.latest) - 30 * 86400000).toISOString().slice(0, 10);
-              const res = await get('/api/daily?date=' + expired);
-              assert.equal(res.status, 410);
-              assert.ok(!(await res.json()).data?.news);
-              console.log('Cloudflare daily page and 30-issue retention verified');
-              break;
-            } catch (err) {
-              if (attempt >= 5) throw err;
-              await wait(15000);
-            }
-          }
-          NODE

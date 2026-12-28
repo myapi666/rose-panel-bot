@@ -186,7 +186,7 @@ export function shouldRunDailyCleanup(nowMs = Date.now()) {
 
 /**
  * Purges expired rows from `topic_map` (>30 days), `dm_map` (>7 days), and `rate_limits`
- * (`expires_at <= nowMs`), and when `retentionDays` is set (`180` or `365`), deletes expired
+ * (`expires_at <= nowMs`), and when `retentionDays` is set (`30`, `180`, or `365`), deletes expired
  * `messages` along with their corresponding `message_links` in bounded batches (`LIMIT 500`
  * per batch, capped at `maxBatches` per daily run so a first-time retention switch
  * never risks hitting Worker CPU or D1 query limits; remaining rows are cleaned up

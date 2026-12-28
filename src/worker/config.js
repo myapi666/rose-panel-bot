@@ -680,7 +680,7 @@ export function normalizeComment(base, override) {
   };
 }
 
-export const DEFAULT_NAV_ORDER = ['profile', 'sites', 'vps', 'probe', 'visitors', 'leaderboard'];
+export const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
 
 export function normalizeNavOrder(raw) {
   const list = Array.isArray(raw) ? raw : [];
@@ -771,6 +771,16 @@ export const DEFAULT_CONFIG = {
       badge: '60s',
       visibility: 'public',
     },
+    {
+      id: 'site-ai-support',
+      name: 'AI 客服',
+      url: 'https://saas.xibot.top/chat',
+      description: '登录后使用独立 AI 助手。需要人工帮助时，请使用名片的联系入口。',
+      category: '客服',
+      icon: '💬',
+      badge: 'AI',
+      visibility: 'public',
+    },
   ],
   probe: {
     provider: 'komari', // komari | nezha | nodeget | json
@@ -823,7 +833,7 @@ export const DEFAULT_CONFIG = {
     statusAutoReplyText: '',
     keywordReplies: [],
     verifiedDays: 30,
-    chatRetentionDays: 0, // 0 = 永久 | 365 = 1 年 | 180 = 6 个月（仅绑定 D1 时生效）
+    chatRetentionDays: 0, // 0 = 永久，其他值为 D1 聊天保留天数
     showVisitorAvatarInCard: false,
     probation: structuredClone(DEFAULT_PROBATION),
     smartFilter: structuredClone(DEFAULT_SMART_FILTER),
@@ -953,7 +963,7 @@ export function normalizeSplash(baseSplash = DEFAULT_SPLASH, override = null) {
 
 export const PROBE_PROVIDER_IDS = ['komari', 'nezha', 'nodeget', 'json'];
 export const ALERT_INTERVAL_OPTIONS = [5, 10, 15, 30];
-export const CHAT_RETENTION_DAYS_OPTIONS = [0, 180, 365];
+export const CHAT_RETENTION_DAYS_OPTIONS = [0, 30, 180, 365];
 const AVATAR_MODES = ['bot', 'owner', 'custom'];
 
 export function normalizeChatRetentionDays(raw) {
