@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import test from 'node:test';
 import { createTelegramBridgeTicket, handleSupportTicket } from '../src/worker/support-ticket.js';
+import { migratePanelMenu, redirectLegacyPanel } from '../src/worker/panel-entry.js';
 
 const env = { BOT_TOKEN: 'test-bot-token', TELEGRAM_BRIDGE_SECRET: 'test-bridge-secret' };
 const origin = 'https://bot.xibot.top';
@@ -63,4 +64,56 @@ test('WebViews with an absent or null Origin still need a fresh Telegram signatu
     method: 'OPTIONS', headers: { Origin: 'null', 'Access-Control-Request-Headers': 'x-telegram-init-data' },
   });
   assert.equal((await handleSupportTicket(preflight, env)).status, 405);
+});
+
+test('old panel URLs redirect only the owner page and keep launch parameters', () => {
+  const owner = { BOT_USERNAME: '@meuxibot', APP_SHORT_NAME: 'panel' };
+  const old = 'https://rose-panel-bot.test.workers.dev';
+  const redirect = (url, bindings = owner, method = 'GET') =>
+    redirectLegacyPanel(new Request(url, { method }), new URL(url), bindings);
+  const result = redirect(old + '/?startapp=src_menu#tgWebAppData=signed');
+  assert.equal(result.status, 302);
+  assert.equal(result.headers.get('Location'), origin + '/?startapp=src_menu');
+  assert.equal(result.headers.get('Cache-Control'), 'no-store');
+  assert.equal(redirect(old + '/', { ...owner, BOT_USERNAME: 'otherbot' }), null);
+  assert.equal(redirect(old + '/', owner, 'POST'), null);
+  assert.equal(redirect(old + '/webhook'), null);
+  assert.equal(redirect(origin + '/'), null);
+});
+
+test('Telegram menu migration verifies the new target and preserves custom buttons', async (t) => {
+  let cfg = { siteOrigin: origin, pmBot: { showChatMenuButton: true } };
+  let result = { type: 'web_app', web_app: { url: 'https://rose-panel-bot.test.workers.dev/' } };
+  let marker;
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('/setChatMenuButton')) {
+      result = JSON.parse(options.body).menu_button;
+      writes++;
+      return Response.json({ ok: true, result: true });
+    }
+    assert.ok(url.endsWith('/getChatMenuButton'));
+    return Response.json({ ok: true, result });
+  });
+  const bindings = { ...env, BOT_USERNAME: 'meuxibot', APP_SHORT_NAME: 'panel', TOPIC_MAP: {
+    get: async (key) => key === 'config:panel' ? cfg : marker,
+    put: async (_key, value) => { marker = value; },
+  } };
+  await migratePanelMenu(bindings);
+  assert.equal(result.web_app.url, origin + '/');
+  assert.equal(marker, 'updated-legacy');
+  await migratePanelMenu(bindings);
+  assert.equal(writes, 1);
+
+  marker = undefined;
+  result = { type: 'web_app', web_app: { url: 'https://custom.example/' } };
+  await migratePanelMenu(bindings);
+  assert.equal(marker, 'custom');
+  assert.equal(writes, 1);
+
+  marker = undefined;
+  cfg = { ...cfg, pmBot: { showChatMenuButton: false } };
+  await migratePanelMenu(bindings);
+  assert.equal(marker, undefined);
+  assert.equal(writes, 1);
 });

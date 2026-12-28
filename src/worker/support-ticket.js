@@ -1,7 +1,7 @@
 import { verifyTelegramInitData } from './auth.js';
+import { PANEL_ORIGIN } from './panel-entry.js';
 
 const encoder = new TextEncoder();
-const PANEL_ORIGIN = 'https://bot.xibot.top';
 
 export async function createTelegramBridgeTicket(userId, secret, now = Math.floor(Date.now() / 1000)) {
   const nonce = crypto.randomUUID();

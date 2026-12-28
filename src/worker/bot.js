@@ -6,6 +6,7 @@
 // 5. Admin /setbadge & /resetbadge for capturing Telegram Stickers / Custom Emojis as Ticket Emblem
 
 import { BRAND_NAME } from '../../web/src/lib/brand.js';
+import { chatMenuButton } from './panel-entry.js';
 import {
   assessIncomingRisk,
   assessProbationRisk,
@@ -4597,16 +4598,10 @@ export async function syncTelegramBotSurface(env, requestOrigin, config = null, 
   }
 
   // 4. Sync bottom-left chat menu button (`个人面板` WebApp vs clean `default` command menu)
-  const cleanOrigin = String(requestOrigin || '').replace(/\/$/, '');
+  const cleanOrigin = String(cfg.siteOrigin || requestOrigin || '').replace(/\/$/, '');
   const showMenuBtn = cfg.pmBot?.showChatMenuButton !== false && /^https:\/\//i.test(cleanOrigin);
   results.menuButton = await tgCall(env, 'setChatMenuButton', {
-    menu_button: showMenuBtn
-      ? {
-          type: 'web_app',
-          text: '个人面板',
-          web_app: { url: `${cleanOrigin}/` },
-        }
-      : { type: 'default' },
+    menu_button: showMenuBtn ? chatMenuButton(cleanOrigin) : { type: 'default' },
   }).catch((e) => ({ error: e.message }));
 
   // 5. Auto-upgrade legacy Webhooks to subscribe to `message_reaction` (guarded by WEBHOOK_SECRET & KV rev flag)

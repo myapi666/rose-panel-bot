@@ -5,6 +5,7 @@ import { normalizeLanguage } from '../../web/src/lib/language.js';
 import { getThemePresetMeta, normalizeDockStyle, normalizeThemePreset } from '../../web/src/lib/themes.js';
 import { runProbeAlerts } from './alerts.js';
 import { handleApiRequest } from './api.js';
+import { migratePanelMenu, redirectLegacyPanel } from './panel-entry.js';
 import { parseAdminIds, verifyTelegramInitData } from './auth.js';
 import {
   WEBHOOK_UPDATES_REV,
@@ -85,7 +86,7 @@ async function handleSetup(request, env, url) {
   if (/^https:\/\//i.test(origin) && config.siteOrigin !== origin && env.TOPIC_MAP) {
     await savePanelConfig(env, { siteOrigin: origin }).catch(() => {});
   }
-  const synced = await syncTelegramBotSurface(env, origin, config);
+  const synced = await syncTelegramBotSurface(env, origin, { ...config, siteOrigin: origin });
   Object.assign(results, synced.results || {});
 
   return jsonResponse({
@@ -219,6 +220,8 @@ function renderVerifyNoticePage(title, message, status = 410) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const redirect = redirectLegacyPanel(request, url, env);
+    if (redirect) return redirect;
 
     // Health check endpoint
     if (url.pathname === '/health') {
@@ -522,6 +525,7 @@ export default {
   async scheduled(event, env, ctx) {
     const scheduledTime = event?.scheduledTime ?? Date.now();
     const tasks = [
+      migratePanelMenu(env).catch(() => console.error('Telegram menu check failed')),
       runProbeAlerts(env, scheduledTime).catch((err) => {
         console.error('Probe alerts cron error:', err);
       }),
