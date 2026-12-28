@@ -68,6 +68,60 @@ test('IP labels are masked and missing heartbeats are offline', async t => {
   assert.doesNotMatch(JSON.stringify(data.nodes), /192\.0\.2|2001:db8|::1/);
 });
 
+
+test('the original cards get measured carrier latency and five-minute slots without private fields', async t => {
+  const now = Date.UTC(2026, 0, 1, 0, 3);
+  t.mock.method(Date, 'now', () => now);
+  const nodes = [{
+    id: 'private-id', name: 'Alpha', is_hidden: '0', last_updated: now - 1000,
+    arch: 'x86_64', cpu_cores: 4, os: 'private-os', region: 'private-region',
+    ping_ct: 38, loss_ct: 1, ping_cu: false, loss_cu: null, ping_cm: 0, loss_cm: 100,
+    node_1: '192.0.2.17', ping_node_1: 48, loss_node_1: 0,
+  }];
+  const counts = { history: 0 };
+  let cached = null;
+  const expectCfg = { probe: { provider: 'json', url: endpoint, visibility: 'public', demoMode: false } };
+  const env = { TOPIC_MAP: {
+    get: async key => key === 'config:panel' ? structuredClone(expectCfg) : cached,
+    put: async (key, val) => { if (key === 'cache:komari_probe') cached = JSON.parse(val); },
+  } };
+  t.mock.method(globalThis, 'fetch', async target => {
+    if (target === endpoint) return Response.json(nodes);
+    const url = new URL(target);
+    assert.equal(url.origin + url.pathname, 'https://monitor.xibot.top/api/history/all');
+    assert.equal(url.searchParams.get('id'), 'private-id');
+    assert.equal(url.searchParams.get('hours'), '1');
+    counts.history++;
+    return Response.json([
+      { timestamp: now - 3_600_000, ping_ct: 1, loss_ct: 0 },
+      { timestamp: now - 600_000, ping_ct: 120, loss_ct: 30 },
+      { timestamp: now - 120_000, ping_ct: 40, loss_ct: 4, ping_cm: 0, loss_cm: 100 },
+      { timestamp: now - 60_000, ping_ct: 30, loss_ct: 0, ip_v4: '192.0.2.17' },
+    ]);
+  });
+
+  const path = new URL('https://bot.xibot.top/api/probe');
+  const get = () => handleApiRequest(new Request(path), env, path).then(r => r.json());
+  const first = await get();
+  assert.equal(first.nodes[0].arch, 'x86_64');
+  assert.equal(first.nodes[0].cpuCores, 4);
+  const [ct, cm] = first.nodes[0].latency;
+  assert.equal(first.nodes[0].latency.length, 2);
+  assert.equal(ct.name, '电信');
+  assert.deepEqual([ct.avg, ct.min, ct.max, ct.latest, ct.loss], [63, 30, 120, 38, 1]);
+  assert.equal(ct.slotMs, 300000);
+  assert.equal(ct.slots.length, 12);
+  assert.deepEqual(ct.slots.at(-1), [35, 2]);
+  assert.equal(cm.name, '移动');
+  assert.deepEqual(cm.slots.at(-1), [null, 100]);
+  assert.doesNotMatch(JSON.stringify(first), /192\.0\.2|private-|"_key"/);
+
+  cached.cachedAt -= 20000;
+  const next = await get();
+  assert.equal(counts.history, 1);
+  assert.deepEqual(next.nodes[0].latency, first.nodes[0].latency);
+});
+
 test('other JSON feeds keep their ratio and byte conventions', async t => {
   const data = await probe(t, [{ name: 'Gamma', cpu: 0.3, ram_total: 512 }], 'https://example.org/api/servers');
   assert.equal(data.nodes[0].cpuUsage, 30);

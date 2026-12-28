@@ -1491,6 +1491,63 @@ function genericToNormalized(raw = {}) {
   );
 }
 
+const CF_MONITOR_ENDPOINT = 'https://monitor.xibot.top/api/servers';
+const CF_MONITOR_LINES = [
+  ['ct', '电信'],
+  ['cu', '联通'],
+  ['cm', '移动'],
+  ['bd', '百度'],
+];
+
+function readCfMonitorPing(row, key) {
+  const ping = row['ping_' + key];
+  const loss = row['loss_' + key];
+  const ms = typeof ping === 'number' && ping > 0 ? roundLatencyMs(ping) : null;
+  const lossPct = typeof loss === 'number' && Number.isFinite(loss) ? roundLossPct(loss) : null;
+  return lossPct === null || (ms === null && lossPct !== 100) ? null : [ms, lossPct];
+}
+
+async function fetchCfMonitorLatencyHistory(id, nowMs) {
+  const url = new URL('/api/history/all', CF_MONITOR_ENDPOINT);
+  url.searchParams.set('id', id);
+  url.searchParams.set('hours', '1');
+  const records = await fetchJsonWithTimeout(
+    url.href, { method: 'GET' }, KOMARI_RECORDS_TIMEOUT_MS, KOMARI_RECORDS_MAX_BYTES
+  );
+  if (!Array.isArray(records)) return {};
+
+  const slotMs = KOMARI_SLOT_DURATION_MS;
+  const slotStart = Math.floor(nowMs / slotMs) * slotMs - (KOMARI_SLOTS_COUNT - 1) * slotMs;
+  const history = {};
+  const recent = records.slice(-KOMARI_RECORDS_MAX_ITEMS);
+  for (const [key] of CF_MONITOR_LINES) {
+    const buckets = Array.from({ length: KOMARI_SLOTS_COUNT }, () => []);
+    for (const row of recent) {
+      const time = Number(row?.timestamp);
+      const bucket = Math.floor((time - slotStart) / slotMs);
+      if (!Number.isFinite(time) || time > nowMs + 60000 || !buckets[bucket]) continue;
+      const sample = readCfMonitorPing(row, key);
+      if (sample) buckets[bucket].push({ time, ms: sample[0], loss: sample[1] });
+    }
+    const samples = buckets.flat().sort((a, b) => a.time - b.time);
+    if (!samples.length) continue;
+    const valid = samples.map(sample => sample.ms).filter(ms => ms !== null);
+    const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+    history[key] = {
+      avg: roundLatencyMs(mean(valid)),
+      min: valid.length ? Math.min(...valid) : null,
+      max: valid.length ? Math.max(...valid) : null,
+      slotStart,
+      slotMs,
+      slots: buckets.map(bucket => !bucket.length ? null : [
+        roundLatencyMs(mean(bucket.map(sample => sample.ms).filter(ms => ms !== null))),
+        roundLossPct(mean(bucket.map(sample => sample.loss).filter(loss => loss !== null))),
+      ]),
+    };
+  }
+  return history;
+}
+
 // CF Server Monitor publishes MiB, CPU percentages and a millisecond heartbeat.
 // Keep its private reporting IDs and metadata out of the panel and its KV cache.
 async function normalizeCfMonitor(row, index) {
@@ -1505,7 +1562,8 @@ async function normalizeCfMonitor(row, index) {
   const source = new TextEncoder().encode('cf-monitor:' + (row.id ?? index));
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', source));
   const uuid = Array.from(digest.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
-  return normalizeNodeMetrics({ name, uuid }, {
+  const arch = /^(?:x86_64|amd64|aarch64|arm64|armv[5-8]l|i[3-6]86|riscv64|s390x|ppc64le)$/i.test(row.arch) ? row.arch : '';
+  const metrics = normalizeNodeMetrics({ name, uuid, arch, cpu_cores: Math.trunc(nonnegative(row.cpu_cores)) }, {
     online: hasHeartbeat && Date.now() - last < 300000,
     updated_at: hasHeartbeat ? new Date(last).toISOString() : null,
     uptime: hasHeartbeat && boot > 0 && boot <= last ? Math.floor((last - boot) / 1000) : 0,
@@ -1518,9 +1576,18 @@ async function normalizeCfMonitor(row, index) {
       totalUp: nonnegative(row.net_tx), totalDown: nonnegative(row.net_rx),
     },
   });
+  if (metrics.online) {
+    metrics.latency = CF_MONITOR_LINES.flatMap(([_key, name]) => {
+      const sample = readCfMonitorPing(row, _key);
+      if (!sample) return [];
+      const [latest, loss] = sample;
+      return [{ _key, name, avg: latest, min: null, max: null, latest, loss }];
+    });
+  }
+  return metrics;
 }
 
-async function fetchViaGenericJson(baseUrl, headers) {
+async function fetchViaGenericJson(baseUrl, headers, _apiKey, options = {}) {
   const json = await fetchJsonWithTimeout(toHttpUrl(baseUrl), { method: 'GET', headers });
   const list = findNodeList(json);
   if (!list) {
@@ -1528,10 +1595,28 @@ async function fetchViaGenericJson(baseUrl, headers) {
   }
   // Match the configured endpoint even when a field disappears. Never fall back
   // to generic ID/hostname mapping on this feed, or publish an unknown visibility.
-  if (toHttpUrl(baseUrl) === 'https://monitor.xibot.top/api/servers') {
-    const visible = list.filter(row => [0, '0', false, 'false'].includes(row?.is_hidden));
-    const nodes = await Promise.all(visible.slice(0, 200).map(normalizeCfMonitor));
-    return { nodes, protocol: 'json' };
+  if (toHttpUrl(baseUrl) === CF_MONITOR_ENDPOINT) {
+    const visible = list.filter(row => [0, '0', false, 'false'].includes(row?.is_hidden)).slice(0, 200);
+    const nodes = await Promise.all(visible.map(normalizeCfMonitor));
+    const nowMs = Date.now();
+    const slotsByNode = options.includeSlots === false ? null : { ...options.reuseSlotsByNode };
+    if (slotsByNode) {
+      const indices = nodes.flatMap((node, i) => node.online && node.latency.length &&
+        /^[\w-]{1,80}$/.test(visible[i].id ?? '') && !Object.hasOwn(slotsByNode, node.uuid) ? [i] : []);
+      await Promise.all(indices.slice(0, KOMARI_SLOTS_MAX_NODES).map(async i => {
+        slotsByNode[nodes[i].uuid] = await fetchCfMonitorLatencyHistory(visible[i].id, nowMs).catch(() => ({}));
+      }));
+    }
+    for (const node of nodes) {
+      const history = slotsByNode?.[node.uuid];
+      node.latency = node.latency.map(({ _key, ...line }) => history?.[_key] ? { ...line, ...history[_key] } : line);
+    }
+    return {
+      nodes,
+      protocol: 'json',
+      slotsByNode,
+      slotsFetchedAt: slotsByNode ? options.reuseSlotsFetchedAt || nowMs : 0,
+    };
   }
   return { nodes: list.slice(0, 200).map(genericToNormalized), protocol: 'json' };
 }
@@ -1629,6 +1714,7 @@ export async function fetchProbeStatus(env, probeConfig, options = {}) {
   const providerId = resolveProbeProvider(probeConfig.provider);
   const provider = PROBE_PROVIDERS[providerId];
   const nowMs = Date.now();
+  const isCfMonitor = providerId === 'json' && toHttpUrl(baseUrl) === CF_MONITOR_ENDPOINT;
 
   // Read existing cache once: serves fast hits AND lets 15s metric refreshes reuse 5-min ping slots with 0 extra KV ops
   let cached = null;
@@ -1647,7 +1733,7 @@ export async function fetchProbeStatus(env, probeConfig, options = {}) {
     !forceRefresh &&
     cached &&
     nowMs - cached.cachedAt < (probeConfig.cacheTtlSeconds || 15) * 1000 &&
-    (!includeSlots || providerId !== 'komari' || cached.slotsFetchedAt || cached.payload?.protocol !== 'rpc2')
+    (!includeSlots || cached.slotsFetchedAt || (!isCfMonitor && (providerId !== 'komari' || cached.payload?.protocol !== 'rpc2')))
   ) {
     return { ...cached.payload, cached: true };
   }
@@ -1655,7 +1741,7 @@ export async function fetchProbeStatus(env, probeConfig, options = {}) {
   const reuseFreshSlots =
     includeSlots &&
     !forceRefresh &&
-    providerId === 'komari' &&
+    (providerId === 'komari' || isCfMonitor) &&
     cached?.slotsByNode &&
     Number(cached.slotsFetchedAt) > 0 &&
     nowMs - Number(cached.slotsFetchedAt) < KOMARI_SLOTS_CACHE_TTL_MS;
