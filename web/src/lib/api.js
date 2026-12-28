@@ -53,9 +53,11 @@ export async function apiRequest(path, requestOptions = {}) {
 
   const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
   if (!res.ok || data.ok === false) {
-    throw new Error(
+    const error = new Error(
       data.error || (getCurrentLang() === 'en' ? `Request failed (${res.status})` : `请求失败 (${res.status})`)
     );
+    error.code = data.code;
+    throw error;
   }
   return data;
 }

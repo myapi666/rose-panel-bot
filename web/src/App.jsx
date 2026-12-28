@@ -1053,6 +1053,7 @@ export default function App() {
             petConfig={petConfig}
             petMigration={petMigration}
             player={player}
+            musicTracks={musicTracks}
             onSendTrackDm={sendTrackToDm}
             sendingTrackId={sendingTrackId}
             onToast={showToast}

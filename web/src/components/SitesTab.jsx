@@ -28,8 +28,14 @@ export default function SitesTab({
     if (openingSupport && usesTelegramSupport(site)) return;
     try {
       await openSiteWithTelegramSupport(site, setOpeningSupport);
-    } catch {
-      onToast?.(L('无法打开客服，请重新进入小秘书后重试', 'Could not open support. Reopen the Mini App and try again.'));
+    } catch (error) {
+      if (error.code === 'SUPPORT_TELEGRAM_AUTH') {
+        onToast?.(L('Telegram 身份验证未通过，请从机器人小程序入口重新打开', 'Telegram verification failed. Reopen the Mini App from the bot.'));
+      } else if (error.code === 'SUPPORT_ORIGIN') {
+        onToast?.(L('请从小秘书的正式入口打开 AI 客服', 'Open AI Support from the official Mini App.'));
+      } else {
+        onToast?.(L('AI 客服暂时无法连接，请稍后重试', 'AI Support is temporarily unavailable. Please try again shortly.'));
+      }
     }
   }
   const [subView, setSubView] = useState('sites'); // 'sites' | 'quota' (when placement === 'sites_segment')

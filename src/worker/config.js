@@ -117,6 +117,10 @@ export const DEFAULT_SPLASH = {
 // verbatim in KV, so they are cleared once on load; anything the owner typed is left untouched.
 export const PROFILE_LABELS_REV = 2;
 export const SOCIALS_CLEANUP_REV = 1;
+const SOCIALS_CONTACT_REV = 2;
+const OWNER_TELEGRAM_SOCIAL = {
+  id: 'telegram-contact', label: 'Telegram 私聊', value: '@meuxibot', url: 'https://t.me/meuxibot', icon: 'telegram',
+};
 const LEGACY_DEFAULT_LABELS = {
   badgeTitle: ['站长 · Owner'],
   joinedText: ['Cloudflare Edge'],
@@ -725,9 +729,10 @@ export const DEFAULT_CONFIG = {
       '初次私聊请直接说明来意，不用只发「在吗」\n欢迎技术交流、友链与合作，谢绝广告推销\n看到消息后会尽快回复，请稍作等待 🌙',
     emblem: { ...DEFAULT_EMBLEM },
     splash: { ...DEFAULT_SPLASH },
-    socialsRev: SOCIALS_CLEANUP_REV,
+    socialsRev: SOCIALS_CONTACT_REV,
     socials: [
       { id: 'github', label: 'GitHub', value: 'github.com/myapi666/rose-panel-bot', url: 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md', icon: 'github' },
+      { ...OWNER_TELEGRAM_SOCIAL },
     ],
   },
   sites: [
@@ -1366,7 +1371,14 @@ export async function loadPanelConfig(env) {
   if (saved && !(Number(saved.profile?.socialsRev) >= SOCIALS_CLEANUP_REV) && Array.isArray(merged.profile.socials)) {
     merged.profile.socials = merged.profile.socials.filter((item) => !isLegacyDefaultTgSocial(item));
   }
-  merged.profile.socialsRev = SOCIALS_CLEANUP_REV;
+  // Upgrade the previous default list without changing custom or intentionally empty lists.
+  if (saved && !(Number(saved.profile?.socialsRev) >= SOCIALS_CONTACT_REV) &&
+      Array.isArray(merged.profile.socials) && merged.profile.socials.length === 1 &&
+      merged.profile.socials[0]?.id === 'github' &&
+      merged.profile.socials[0]?.url === DEFAULT_CONFIG.profile.socials[0].url) {
+    merged.profile.socials = [...merged.profile.socials, { ...OWNER_TELEGRAM_SOCIAL }];
+  }
+  merged.profile.socialsRev = SOCIALS_CONTACT_REV;
 
   // Environment variable fallbacks when KV fields are unset
   const fallbackBotUname = String(env.BOT_USERNAME || merged.botUsername || '').trim().replace(/^@/, '');
@@ -1530,7 +1542,7 @@ export async function savePanelConfig(env, nextConfig, options = {}) {
     merged.updater.githubToken = String(merged.updater.githubToken || '').trim().slice(0, 256);
 
     merged.profile.labelsRev = PROFILE_LABELS_REV;
-    merged.profile.socialsRev = SOCIALS_CLEANUP_REV;
+    merged.profile.socialsRev = SOCIALS_CONTACT_REV;
     merged.profile.statusTone = normalizeStatusTone(merged.profile.statusTone);
     merged.profile.statusSticker = normalizeStatusSticker(merged.profile.statusSticker);
     merged.profile.statusText = String(merged.profile.statusText ?? '').trim().slice(0, 48);

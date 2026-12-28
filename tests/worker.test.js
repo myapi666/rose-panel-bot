@@ -2474,7 +2474,6 @@ describe('Honeypot / CAS auto-ban visibility & unban cooldown clearing', () => {
 
 describe('v1.6.0: Mini App PM wake-up, Bot surface sync, legacy social cleanup, /del recall & General hint', () => {
   it('cleans legacy non-clickable TG social row once while preserving custom socials', async () => {
-    expect(DEFAULT_CONFIG.profile.socials).toHaveLength(1);
     const kv = createMemoryKV();
     const env = makeEnv({ TOPIC_MAP: kv, BOT_TOKEN: '123:SOC', ADMIN_IDS: '10001' });
 
@@ -5504,6 +5503,21 @@ describe('Monthly unique visitor counter (v1.8)', () => {
 });
 
 describe('SoParse defaults and saved examples', () => {
+  it('adds the Telegram contact to the public card with the previous default list', async () => {
+    const kv = createMemoryKV();
+    const env = makeEnv({ TOPIC_MAP: kv });
+    const socials = [DEFAULT_CONFIG.profile.socials[0]];
+    await kv.put('config:panel', JSON.stringify({ profile: { socials, socialsRev: 1 } }));
+    const config = await loadPanelConfig(env);
+    for (const isAdmin of [false, true]) {
+      expect(sanitizePublicConfig(config, env, isAdmin).profile.socials).toContainEqual(
+        expect.objectContaining({ id: 'telegram-contact', url: 'https://t.me/meuxibot' })
+      );
+    }
+    await savePanelConfig(env, { profile: { socials } });
+    expect((await loadPanelConfig(env)).profile.socials).toEqual(socials);
+  });
+
   const github = { id: 'github', label: 'GitHub', value: 'github.com/mango0114', url: 'https://github.com/mango0114', icon: 'github' };
   const blog = {
     name: '个人博客', id: 'site-blog', url: 'https://example.com', description: '记录技术笔记、折腾日志与生活随想',

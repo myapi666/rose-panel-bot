@@ -14,10 +14,13 @@ function initData(time) {
   return data.toString();
 }
 
-function request(data, inputOrigin = origin) {
+function request(data, inputOrigin = origin, fetchSite = null) {
+  const headers = { 'X-Telegram-Init-Data': data };
+  if (inputOrigin !== null) headers.Origin = inputOrigin;
+  if (fetchSite !== null) headers['Sec-Fetch-Site'] = fetchSite;
   return new Request(origin + '/api/support/telegram', {
     method: 'POST',
-    headers: { Origin: inputOrigin, 'X-Telegram-Init-Data': data },
+    headers,
   });
 }
 
@@ -43,4 +46,21 @@ test('only fresh signed Telegram data on the panel origin issues a ticket', asyn
   for (const data of ['', good.replace('12345', '99999'), initData(now + 60), initData(now - 3601)]) {
     assert.equal((await handleSupportTicket(request(data), env)).status, 401);
   }
+});
+
+test('WebViews with an absent or null Origin still need a fresh Telegram signature', async () => {
+  const signed = initData(Math.floor(Date.now() / 1000));
+  for (const header of [null, 'null']) {
+    assert.equal((await handleSupportTicket(request(signed, header), env)).status, 200);
+    assert.equal((await handleSupportTicket(request(signed, header, 'same-origin'), env)).status, 200);
+    assert.equal((await handleSupportTicket(request(signed, header, 'cross-site'), env)).status, 403);
+    const denied = await handleSupportTicket(request('invalid', header), env);
+    assert.equal(denied.status, 401);
+    assert.equal((await denied.json()).code, 'SUPPORT_TELEGRAM_AUTH');
+    assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
+  }
+  const preflight = new Request(origin + '/api/support/telegram', {
+    method: 'OPTIONS', headers: { Origin: 'null', 'Access-Control-Request-Headers': 'x-telegram-init-data' },
+  });
+  assert.equal((await handleSupportTicket(preflight, env)).status, 405);
 });

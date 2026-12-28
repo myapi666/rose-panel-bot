@@ -81,6 +81,7 @@ function TicketTab({
   petConfig = null,
   petMigration = null,
   player = null,
+  musicTracks = [],
   onSendTrackDm = null,
   sendingTrackId = '',
   onToast,
@@ -393,8 +394,6 @@ function TicketTab({
   const showPoweredBy = !isAdmin && profile.showPoweredBy !== false;
   const musicConfig = config?.music || {};
   const displayMusicTitle = localizeDefaultField('musicTitle', musicConfig.title || '最近在听', lang);
-  const musicTracks =
-    musicConfig.enabled !== false && Array.isArray(musicConfig.tracks) ? musicConfig.tracks : [];
   const visibleMusicTracks = musicExpanded ? musicTracks : musicTracks.slice(0, 3);
 
   const turntableEnabled = isTurntableWidgetEnabled(petConfig?.widget);
@@ -514,7 +513,7 @@ function TicketTab({
                           </>
                         )}
                       </button>
-                      {onSendTrackDm && (
+                      {onSendTrackDm && !track.local && (
                         <button
                           type="button"
                           className="music-source-btn"
@@ -534,7 +533,7 @@ function TicketTab({
                     <button
                       type="button"
                       className="btn btn-soft btn-sm music-play-btn"
-                      title={dmOnlyTitle}
+                      title={track.local ? L('打开试听音频', 'Open audio preview') : dmOnlyTitle}
                       disabled={Boolean(sendingTrackId)}
                       onClick={() => onSendTrackDm?.(track)}
                     >
@@ -544,7 +543,7 @@ function TicketTab({
                         </>
                       ) : (
                         <>
-                          <Headphones size={12} /> {dmOnlyReason ? L('私聊听', 'DM') : L('听这首', 'Listen')}
+                          <Headphones size={12} /> {track.local ? L('试听', 'Play') : dmOnlyReason ? L('私聊听', 'DM') : L('听这首', 'Listen')}
                         </>
                       )}
                     </button>

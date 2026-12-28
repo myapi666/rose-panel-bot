@@ -16,11 +16,15 @@ export async function openSiteWithTelegramSupport(site, setOpening) {
 
   setOpening(true);
   try {
-    const { ticket } = await apiRequest('/api/support/telegram', { method: 'POST', timeoutMs: 10000 });
+    const { ticket } = await apiRequest('/api/support/telegram', {
+      method: 'POST', mode: 'same-origin', referrerPolicy: 'origin', timeoutMs: 10000,
+    });
     if (typeof ticket !== 'string' || !ticket) throw new Error('Missing support ticket');
 
     // An in-place POST avoids placing credentials in URLs or opening a separate browser.
+    document.getElementById('telegram-support-handoff')?.remove();
     const form = document.createElement('form');
+    form.id = 'telegram-support-handoff';
     form.hidden = true;
     form.method = 'post';
     form.action = BRIDGE_URL;
@@ -30,11 +34,8 @@ export async function openSiteWithTelegramSupport(site, setOpening) {
     input.value = ticket;
     form.append(input);
     document.body.append(form);
-    try {
-      form.submit();
-    } finally {
-      form.remove();
-    }
+    // Keep the form attached while the WebView starts navigation.
+    form.submit();
   } finally {
     setOpening(false);
   }
