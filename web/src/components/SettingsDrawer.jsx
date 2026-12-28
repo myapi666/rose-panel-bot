@@ -340,6 +340,16 @@ function SupportRoseSection({ onToast }) {
                 <span>{L('前往爱发电请杯咖啡', 'Open Afdian')}</span>
                 <ArrowUpRight size={15} />
               </button>
+              <button
+                type="button"
+                className="btn btn-subtle btn-sm btn-block"
+                onClick={() => {
+                  haptic('light');
+                  openExternalUrl('https://soparse.com/donate');
+                }}
+              >
+                {L('微信与支付宝收款码', 'WeChat & Alipay QR codes')} <ArrowUpRight size={13} />
+              </button>
             </div>
           ) : (
             <div className="support-usdt-pane">
@@ -407,15 +417,15 @@ function SupportRoseSection({ onToast }) {
           className="support-free-tile"
           onClick={() => {
             haptic('light');
-            openExternalUrl('https://soparse.com/donate');
+            openExternalUrl(FEEDBACK_URL);
           }}
         >
           <div className="support-free-top">
             <MessageSquare size={17} color="var(--accent)" />
             <ArrowUpRight size={14} className="support-row-arrow" />
           </div>
-          <div className="support-free-title">{L('微信与支付宝', 'WeChat & Alipay')}</div>
-          <div className="support-free-sub">{L('打开 SoParse 收款码', 'Open the SoParse payment page')}</div>
+          <div className="support-free-title">{L('反馈与提建议', 'Issues & Ideas')}</div>
+          <div className="support-free-sub">{L('一起把面板打磨更好', 'Help shape updates')}</div>
         </button>
       </div>
 
@@ -6044,7 +6054,7 @@ export default function SettingsDrawer({
                   openExternalUrl(FEEDBACK_URL);
                 }}
               >
-                💬 {L('上游反馈', 'Upstream feedback')}
+                💬 {L('意见反馈', 'Send Feedback')}
               </button>
             </div>
           </>

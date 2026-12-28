@@ -7,8 +7,8 @@ export const REPO_URL = 'https://github.com/myapi666/rose-panel-bot';
 // Verified against live GitHub README heading anchor: 🚀 极简部署（免费上线）
 export const DEPLOY_GUIDE_URL = `${REPO_URL}/blob/main/README.md#${encodeURIComponent('-极简部署免费上线')}`;
 export const DEPLOY_GUIDE_URL_EN = `${REPO_URL}/blob/main/README_EN.md`;
-export const FEEDBACK_URL = 'https://github.com/mango0114/rose-panel-bot/issues/new/choose';
-export const CHANGELOG_URL = 'https://github.com/mango0114/rose-panel-bot/blob/main/CHANGELOG.md';
+export const FEEDBACK_URL = 'https://t.me/meuxibot';
+export const CHANGELOG_URL = `${REPO_URL}/blob/main/CHANGELOG.md`;
 export const SEEN_VERSION_STORAGE_KEY = 'rose_seen_version';
 
 const TAG_EN = {
@@ -638,7 +638,7 @@ export default function WhatsNewModal({
                 openExternalUrl(FEEDBACK_URL);
               }}
             >
-              💬 {L('上游反馈', 'Upstream feedback')}
+              💬 {L('意见反馈', 'Send Feedback')}
             </button>
           </div>
           <button
