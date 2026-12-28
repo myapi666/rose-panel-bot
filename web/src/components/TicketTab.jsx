@@ -421,6 +421,38 @@ function TicketTab({
       />
     ) : null;
 
+  const renderSocialLinksCard = () =>
+    profile.socials?.length > 0 ? (
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">{L('联系与社交', 'Links & Social')}</span>
+        </div>
+        {profile.socials.map((item, idx) => (
+          <div
+            className="list-row"
+            key={item.id || idx}
+            style={{ cursor: item.url ? 'pointer' : 'default' }}
+            onClick={() => {
+              if (item.url) openExternalUrl(item.url);
+              else handleCopy(item.value, item.label);
+            }}
+          >
+            <div className="row-main">
+              <div className="row-title" style={{ fontSize: 14 }}>
+                {item.label}
+              </div>
+              <div className="row-desc">{item.value}</div>
+            </div>
+            {item.url ? (
+              <ExternalLink size={15} color="var(--accent)" />
+            ) : (
+              <Copy size={15} color="var(--text-muted)" />
+            )}
+          </div>
+        ))}
+      </div>
+    ) : null;
+
   const renderMusicCard = () => {
     if (musicTracks.length === 0) return null;
     return (
@@ -1327,6 +1359,7 @@ function TicketTab({
           />
         )}
 
+        {renderSocialLinksCard()}
         {renderMusicCard()}
           </div>
           {(isAdmin || showProfilePetCard) && (
@@ -1627,37 +1660,7 @@ function TicketTab({
 
       {hasSecondaryCards && (
         <div className="ticket-col-secondary">
-      {/* Social Links Card */}
-      {profile.socials?.length > 0 && (
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title">{L('联系与社交', 'Links & Social')}</span>
-          </div>
-          {profile.socials.map((item, idx) => (
-            <div
-              className="list-row"
-              key={item.id || idx}
-              style={{ cursor: item.url ? 'pointer' : 'default' }}
-              onClick={() => {
-                if (item.url) openExternalUrl(item.url);
-                else handleCopy(item.value, item.label);
-              }}
-            >
-              <div className="row-main">
-                <div className="row-title" style={{ fontSize: 14 }}>
-                  {item.label}
-                </div>
-                <div className="row-desc">{item.value}</div>
-              </div>
-              {item.url ? (
-                <ExternalLink size={15} color="var(--accent)" />
-              ) : (
-                <Copy size={15} color="var(--text-muted)" />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      {renderSocialLinksCard()}
 
       {/* Music Playlist Card (Auto-hidden when empty or disabled) */}
       {renderMusicCard()}
