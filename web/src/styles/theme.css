@@ -934,6 +934,25 @@ select {
   border-bottom: 1px solid var(--border);
 }
 
+.social-link {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.social-link .row-desc { display: block; }
+.social-link > svg { flex-shrink: 0; }
+
 .list-row:first-child {
   padding-top: 2px;
 }

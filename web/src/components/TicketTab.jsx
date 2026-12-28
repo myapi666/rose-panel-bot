@@ -55,6 +55,7 @@ import {
   haptic,
   isOpenedFromGroup,
   openExternalUrl,
+  telegramShareUrl,
 } from '../lib/telegram.js';
 
 const GetSameCardModal = lazy(() => import('./GetSameCardModal.jsx'));
@@ -427,29 +428,52 @@ function TicketTab({
         <div className="card-header">
           <span className="card-title">{L('联系与社交', 'Links & Social')}</span>
         </div>
-        {profile.socials.map((item, idx) => (
-          <div
-            className="list-row"
-            key={item.id || idx}
-            style={{ cursor: item.url ? 'pointer' : 'default' }}
-            onClick={() => {
-              if (item.url) openExternalUrl(item.url);
-              else handleCopy(item.value, item.label);
-            }}
-          >
-            <div className="row-main">
-              <div className="row-title" style={{ fontSize: 14 }}>
-                {item.label}
-              </div>
-              <div className="row-desc">{item.value}</div>
+        {profile.socials.map((item, idx) => {
+          const botName = String(bot?.username || profile.handle || '').replace(/^@/, '').toLowerCase();
+          const isBotLink = Boolean(botName && item.url?.toLowerCase().replace(/\/$/, '') === 'https://t.me/' + botName);
+          const details = (
+            <span className="row-main">
+              <span className="row-title" style={{ fontSize: 14 }}>{item.label}</span>
+              <span className="row-desc">{item.value}</span>
+            </span>
+          );
+          return (
+            <div className="list-row" key={item.id || idx}>
+              {item.url ? (
+                <a
+                  className="social-link"
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => {
+                    if (!getTelegramInitData()) return;
+                    event.preventDefault();
+                    openExternalUrl(item.url);
+                    if (isBotLink) closeMiniApp();
+                  }}
+                >
+                  {details}
+                  <ExternalLink size={15} color="var(--accent)" />
+                </a>
+              ) : (
+                <button type="button" className="social-link" onClick={() => handleCopy(item.value, item.label)}>
+                  {details}
+                  <Copy size={15} color="var(--text-muted)" />
+                </button>
+              )}
+              {isBotLink && (
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  aria-label={L('分享到 Telegram', 'Share to Telegram')}
+                  onClick={() => openExternalUrl(telegramShareUrl(item.url))}
+                >
+                  <Share2 size={14} /> {L('分享', 'Share')}
+                </button>
+              )}
             </div>
-            {item.url ? (
-              <ExternalLink size={15} color="var(--accent)" />
-            ) : (
-              <Copy size={15} color="var(--text-muted)" />
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     ) : null;
 
@@ -920,6 +944,15 @@ function TicketTab({
                     onClick={handleDownloadPoster}
                   >
                     <Download size={14} /> {L('保存图片', 'Save PNG')}
+                  </button>
+                )}
+                {copyShareUrl && (
+                  <button
+                    type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => openExternalUrl(telegramShareUrl(copyShareUrl))}
+                  >
+                    <Share2 size={14} /> {L('分享到 Telegram', 'Share to Telegram')}
                   </button>
                 )}
                 {copyShareUrl && (

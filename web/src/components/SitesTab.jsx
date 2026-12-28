@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { localizeDefaultField } from '../lib/language.js';
 import { copyText, haptic } from '../lib/telegram.js';
-import { openSiteWithTelegramSupport, usesTelegramSupport } from '../lib/support.js';
+import { isSupportSite } from '../lib/support.js';
 import QuotaCard from './QuotaCard.jsx';
 
 const ALL_CAT = '__all__';
@@ -16,28 +16,14 @@ export default function SitesTab({
   onOpenSettings,
   onSitesUpdated,
   onToast,
+  onOpenSite,
+  openingSupport,
 }) {
   const { lang, L } = useI18n();
   const [selectedCat, setSelectedCat] = useState(ALL_CAT);
   const [visFilter, setVisFilter] = useState('all'); // all | public | private (admin only)
   const [search, setSearch] = useState('');
   const [togglingId, setTogglingId] = useState('');
-  const [openingSupport, setOpeningSupport] = useState(false);
-
-  async function handleOpenSite(site) {
-    if (openingSupport && usesTelegramSupport(site)) return;
-    try {
-      await openSiteWithTelegramSupport(site, setOpeningSupport);
-    } catch (error) {
-      if (error.code === 'SUPPORT_TELEGRAM_AUTH') {
-        onToast?.(L('Telegram 身份验证未通过，请从机器人小程序入口重新打开', 'Telegram verification failed. Reopen the Mini App from the bot.'));
-      } else if (error.code === 'SUPPORT_ORIGIN') {
-        onToast?.(L('请从小秘书的正式入口打开 AI 客服', 'Open AI Support from the official Mini App.'));
-      } else {
-        onToast?.(L('AI 客服暂时无法连接，请稍后重试', 'AI Support is temporarily unavailable. Please try again shortly.'));
-      }
-    }
-  }
   const [subView, setSubView] = useState('sites'); // 'sites' | 'quota' (when placement === 'sites_segment')
 
   const showQuota = Boolean(isAdmin && quotaHint?.enabled && quotaHint?.placement !== 'off');
@@ -279,7 +265,7 @@ export default function SitesTab({
         <div className="card sites-grid-card">
           {filtered.map((site) => {
             const isPriv = site.visibility === 'private';
-            const isOpeningSupport = openingSupport && usesTelegramSupport(site);
+            const isOpeningSupport = openingSupport && isSupportSite(site);
             const displayName = localizeDefaultField('siteName', site.name, lang);
             const displayDesc = localizeDefaultField('siteDescription', site.description, lang);
             const displayBadge = localizeDefaultField('siteBadge', site.badge, lang);
@@ -289,7 +275,7 @@ export default function SitesTab({
                 <div
                   className="row-main"
                   style={{ cursor: 'pointer' }}
-                  onClick={() => handleOpenSite(site)}
+                  onClick={() => onOpenSite(site)}
                 >
                   <div className="row-title" style={{ flexWrap: 'wrap' }}>
                     <span>{displayName}</span>
@@ -337,7 +323,7 @@ export default function SitesTab({
                   <button
                     className="btn btn-soft btn-sm"
                     disabled={isOpeningSupport}
-                    onClick={() => handleOpenSite(site)}
+                    onClick={() => onOpenSite(site)}
                   >
                     {isOpeningSupport
                       ? L('正在打开…', 'Opening…') : L('访问', 'Open')} <ExternalLink size={12} />

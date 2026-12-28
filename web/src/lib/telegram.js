@@ -226,16 +226,25 @@ export function onColorSchemeChange(callback) {
 
 export function openExternalUrl(url) {
   if (!url) return;
-  const tg = getTelegramWebApp();
-  if (tg && /^https:\/\/t\.me\//i.test(url) && typeof tg.openTelegramLink === 'function') {
-    tg.openTelegramLink(url);
-    return;
-  }
-  if (tg && typeof tg.openLink === 'function') {
-    tg.openLink(url);
-    return;
+  // The SDK object can also exist on a normal web page without a Telegram host.
+  const tg = getTelegramInitData() ? getTelegramWebApp() : null;
+  try {
+    if (tg && /^https:\/\/t\.me\//i.test(url) && typeof tg.openTelegramLink === 'function') {
+      tg.openTelegramLink(url);
+      return;
+    }
+    if (tg && typeof tg.openLink === 'function') {
+      tg.openLink(url);
+      return;
+    }
+  } catch {
+    // Older clients may reject a bridge method. Fall back to the browser.
   }
   window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+export function telegramShareUrl(url) {
+  return 'https://t.me/share/url?' + new URLSearchParams({ url });
 }
 
 // window.confirm is unreliable inside Telegram's in-app WebViews; prefer the native WebApp dialog.

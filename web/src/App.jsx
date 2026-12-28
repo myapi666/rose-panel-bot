@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import {
   Globe,
+  Headset,
   IdCard,
   Music2,
   Pause,
@@ -65,6 +66,7 @@ import {
   normalizeDockStyle,
   normalizeThemePreset,
 } from './lib/themes.js';
+import { isSupportSite, openSiteWithTelegramSupport } from './lib/support.js';
 import { useMusicPlayer } from './lib/useMusicPlayer.js';
 import { resolvePanelTracks } from './lib/panelMusic.js';
 
@@ -354,6 +356,8 @@ export default function App() {
   const launchHandledRef = useRef(false);
   const [checkinLoading, setCheckinLoading] = useState(false);
   const [toast, setToast] = useState('');
+  const [openingSupport, setOpeningSupport] = useState(false);
+  const supportOpeningRef = useRef(false);
   const [previewRole, setPreviewRole] = useState(() => getDevRole());
   const [localLangOverride, setLocalLangOverride] = useState(() => readLocalLanguageOverride());
   const [whatsNewState, setWhatsNewState] = useState({
@@ -815,7 +819,31 @@ export default function App() {
 
   const isAdmin = Boolean(bootstrap?.isAdmin);
   const enableCheckin = Boolean(bootstrap?.config?.community?.enableCheckin);
-  const showSitesTab = isAdmin || (bootstrap?.config?.sites || []).length > 0;
+  const sites = bootstrap?.config?.sites || [];
+  const supportSite = sites.find((site) => isSupportSite(site) && (isAdmin || site.visibility !== 'private'));
+  const showSitesTab = isAdmin || sites.length > 0;
+
+  const handleOpenSite = async (site) => {
+    if (!isSupportSite(site)) {
+      openExternalUrl(site.url);
+      return;
+    }
+    if (supportOpeningRef.current) return;
+    supportOpeningRef.current = true;
+    try {
+      await openSiteWithTelegramSupport(site, setOpeningSupport);
+    } catch (error) {
+      if (error.code === 'SUPPORT_TELEGRAM_AUTH') {
+        showToast(L('Telegram 身份验证未通过，请从机器人小程序入口重新打开', 'Telegram verification failed. Reopen the Mini App from the bot.'));
+      } else if (error.code === 'SUPPORT_ORIGIN') {
+        showToast(L('请从小秘书的正式入口打开 AI 客服', 'Open AI Support from the official Mini App.'));
+      } else {
+        showToast(L('AI 客服暂时无法连接，请稍后重试', 'AI Support is temporarily unavailable. Please try again shortly.'));
+      }
+    } finally {
+      supportOpeningRef.current = false;
+    }
+  };
   const showProbeTab = isAdmin || Boolean(bootstrap?.config?.probe?.configured);
 
   const navItems = [
@@ -887,19 +915,26 @@ export default function App() {
     greeting: activePetGreeting,
   };
 
-  const hasMultipleTabs = orderedNavItems.length > 1;
+  const dockItems = supportSite
+    ? [...orderedNavItems, { id: 'support', label: L('AI 客服', 'AI Support'), icon: Headset }]
+    : orderedNavItems;
+  const hasMultipleTabs = dockItems.length > 1;
   const renderDockItems = (iconSize = 20) =>
-    orderedNavItems.map((item) => {
+    dockItems.map((item) => {
       const Icon = item.icon;
       const active = effectiveTab === item.id;
+      const isSupport = item.id === 'support';
       return (
         <button
           key={item.id}
           type="button"
           className={`dock-item ${active ? 'active' : ''}`}
+          disabled={isSupport && openingSupport}
+          aria-busy={isSupport && openingSupport ? true : undefined}
           onClick={() => {
             haptic('light');
-            switchTab(item.id);
+            if (isSupport) void handleOpenSite(supportSite);
+            else switchTab(item.id);
           }}
         >
           <Icon size={iconSize} strokeWidth={active ? 2.2 : 1.9} />
@@ -1062,7 +1097,9 @@ export default function App() {
 
         {effectiveTab === 'sites' && (
           <SitesTab
-            sites={bootstrap?.config?.sites || []}
+            sites={sites}
+            onOpenSite={handleOpenSite}
+            openingSupport={openingSupport}
             quotaHint={bootstrap?.config?.quota || null}
             isAdmin={isAdmin}
             onOpenSettings={(sec) => setSettingsSection(sec)}

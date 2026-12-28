@@ -90,7 +90,11 @@ jobs:
           require_text src/worker/daily.js 'const ISSUE_LIMIT = 30;'
           require_text web/public/60s/index.html "fetch('/api/daily'"
           require_text src/worker/api.js "'/api/support/telegram') return handleSupportTicket"
-          require_text web/src/components/SitesTab.jsx 'await openSiteWithTelegramSupport(site, setOpeningSupport);'
+          require_text web/src/App.jsx 'await openSiteWithTelegramSupport(site, setOpeningSupport);'
+          require_text web/src/App.jsx "label: L('AI 客服', 'AI Support')"
+          require_text web/src/components/SitesTab.jsx 'onOpenSite(site)'
+          require_text web/src/lib/support.js 'https://saas.xibot.top/telegram/support'
+          require_text web/src/components/TicketTab.jsx 'telegramShareUrl(item.url)'
           node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
 
           config=src/worker/config.js

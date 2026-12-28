@@ -1,13 +1,15 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import TicketTab from '../web/src/components/TicketTab.jsx';
 import { getMemberTicket } from '../src/worker/checkin.js';
 import { DEFAULT_CONFIG } from '../src/worker/config.js';
+import { openSiteWithTelegramSupport } from '../web/src/lib/support.js';
+import { openExternalUrl, telegramShareUrl } from '../web/src/lib/telegram.js';
 
 it('shows public contact links once in both the personal card and the signed-in community ticket', async () => {
   const community = { ...DEFAULT_CONFIG.community, enableCheckin: true };
-  const config = { ...DEFAULT_CONFIG, community };
+  const config = { ...DEFAULT_CONFIG, community, bot: { ...DEFAULT_CONFIG.bot, username: 'meuxibot' } };
   const env = { TOPIC_MAP: { get: async () => null } };
   const checkin = await getMemberTicket(env, { id: 12345, first_name: 'Visitor' }, community);
   expect(checkin.level.current.level).toBe(1);
@@ -17,6 +19,25 @@ it('shows public contact links once in both the personal card and the signed-in 
     }));
     expect(view.match(/联系与社交/g)).toHaveLength(1);
     expect(view).toContain('Telegram 私聊');
+    expect(view).toContain('href="https://t.me/meuxibot"');
+    expect(view).toContain('aria-label="分享到 Telegram"');
     expect(view).toContain('GitHub');
+  }
+});
+
+it('opens the dedicated support page and Telegram share link in a browser without initData', async () => {
+  const openLink = vi.fn();
+  const open = vi.fn();
+  vi.stubGlobal('window', { open, Telegram: { WebApp: { initData: '', openTelegramLink: openLink } } });
+  try {
+    await openSiteWithTelegramSupport({ url: 'https://saas.xibot.top/chat' }, vi.fn());
+    expect(open).toHaveBeenCalledWith('https://saas.xibot.top/telegram/support', '_blank', 'noopener,noreferrer');
+    const share = telegramShareUrl('https://t.me/meuxibot/panel?startapp=src_link');
+    expect(new URL(share).searchParams.get('url')).toBe('https://t.me/meuxibot/panel?startapp=src_link');
+    openExternalUrl(share);
+    expect(open).toHaveBeenLastCalledWith(share, '_blank', 'noopener,noreferrer');
+    expect(openLink).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
   }
 });

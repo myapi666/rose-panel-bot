@@ -2,15 +2,21 @@ import { apiRequest } from './api.js';
 import { getTelegramInitData, openExternalUrl } from './telegram.js';
 
 const CHAT_URL = 'https://saas.xibot.top/chat';
+const SUPPORT_URL = 'https://saas.xibot.top/telegram/support';
 const BRIDGE_URL = 'https://saas.xibot.top/api/telegram/bridge';
 
-export function usesTelegramSupport(site) {
-  return site?.url === CHAT_URL && Boolean(getTelegramInitData());
+export function isSupportSite(site) {
+  return site?.url === CHAT_URL || site?.url === SUPPORT_URL;
 }
 
 export async function openSiteWithTelegramSupport(site, setOpening) {
-  if (!usesTelegramSupport(site)) {
+  if (!isSupportSite(site)) {
     openExternalUrl(site?.url);
+    return;
+  }
+
+  if (!getTelegramInitData()) {
+    openExternalUrl(SUPPORT_URL);
     return;
   }
 
