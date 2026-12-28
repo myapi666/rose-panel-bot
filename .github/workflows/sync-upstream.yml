@@ -89,7 +89,9 @@ jobs:
           require_text vite.config.js "outDir: '../dist'"
           require_text src/worker/daily.js 'const ISSUE_LIMIT = 30;'
           require_text web/public/60s/index.html "fetch('/api/daily'"
-          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs
+          require_text src/worker/api.js "'/api/support/telegram') return handleSupportTicket"
+          require_text web/src/components/SitesTab.jsx 'await openSiteWithTelegramSupport(site, setOpeningSupport);'
+          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')

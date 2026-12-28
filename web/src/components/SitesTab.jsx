@@ -3,7 +3,8 @@ import { Copy, ExternalLink, Eye, EyeOff, Gauge, Globe, Lock, Plus, Search, X } 
 import { apiRequest } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { localizeDefaultField } from '../lib/language.js';
-import { copyText, haptic, openExternalUrl } from '../lib/telegram.js';
+import { copyText, haptic } from '../lib/telegram.js';
+import { openSiteWithTelegramSupport, usesTelegramSupport } from '../lib/support.js';
 import QuotaCard from './QuotaCard.jsx';
 
 const ALL_CAT = '__all__';
@@ -21,6 +22,16 @@ export default function SitesTab({
   const [visFilter, setVisFilter] = useState('all'); // all | public | private (admin only)
   const [search, setSearch] = useState('');
   const [togglingId, setTogglingId] = useState('');
+  const [openingSupport, setOpeningSupport] = useState(false);
+
+  async function handleOpenSite(site) {
+    if (openingSupport && usesTelegramSupport(site)) return;
+    try {
+      await openSiteWithTelegramSupport(site, setOpeningSupport);
+    } catch {
+      onToast?.(L('无法打开客服，请重新进入小秘书后重试', 'Could not open support. Reopen the Mini App and try again.'));
+    }
+  }
   const [subView, setSubView] = useState('sites'); // 'sites' | 'quota' (when placement === 'sites_segment')
 
   const showQuota = Boolean(isAdmin && quotaHint?.enabled && quotaHint?.placement !== 'off');
@@ -262,6 +273,7 @@ export default function SitesTab({
         <div className="card sites-grid-card">
           {filtered.map((site) => {
             const isPriv = site.visibility === 'private';
+            const isOpeningSupport = openingSupport && usesTelegramSupport(site);
             const displayName = localizeDefaultField('siteName', site.name, lang);
             const displayDesc = localizeDefaultField('siteDescription', site.description, lang);
             const displayBadge = localizeDefaultField('siteBadge', site.badge, lang);
@@ -271,7 +283,7 @@ export default function SitesTab({
                 <div
                   className="row-main"
                   style={{ cursor: 'pointer' }}
-                  onClick={() => openExternalUrl(site.url)}
+                  onClick={() => handleOpenSite(site)}
                 >
                   <div className="row-title" style={{ flexWrap: 'wrap' }}>
                     <span>{displayName}</span>
@@ -318,9 +330,11 @@ export default function SitesTab({
                   </button>
                   <button
                     className="btn btn-soft btn-sm"
-                    onClick={() => openExternalUrl(site.url)}
+                    disabled={isOpeningSupport}
+                    onClick={() => handleOpenSite(site)}
                   >
-                    {L('访问', 'Open')} <ExternalLink size={12} />
+                    {isOpeningSupport
+                      ? L('正在打开…', 'Opening…') : L('访问', 'Open')} <ExternalLink size={12} />
                   </button>
                 </div>
               </div>

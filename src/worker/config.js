@@ -775,7 +775,7 @@ export const DEFAULT_CONFIG = {
       id: 'site-ai-support',
       name: 'AI 客服',
       url: 'https://saas.xibot.top/chat',
-      description: '登录后使用独立 AI 助手。需要人工帮助时，请使用名片的联系入口。',
+      description: '在 Telegram 小程序内可直接使用 AI 客服。人工帮助请使用名片的联系入口。',
       category: '客服',
       icon: '💬',
       badge: 'AI',
