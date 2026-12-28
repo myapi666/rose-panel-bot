@@ -1491,11 +1491,47 @@ function genericToNormalized(raw = {}) {
   );
 }
 
+// CF Server Monitor publishes MiB, CPU percentages and a millisecond heartbeat.
+// Keep its private reporting IDs and metadata out of the panel and its KV cache.
+async function normalizeCfMonitor(row, index) {
+  const nonnegative = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
+  const mib = value => nonnegative(value) * 1048576;
+  const last = nonnegative(row.last_updated);
+  const boot = nonnegative(row.boot_time);
+  const hasHeartbeat = last > 0 && last <= Date.now() + 60000;
+  const label = typeof row.name === 'string' ? row.name.trim() : '';
+  const hasAddress = /(?:\d{1,3}\.){3}\d{1,3}|(?:[a-f\d]{0,4}:){2}/i.test(label);
+  const name = !label || hasAddress ? 'Node ' + (index + 1) : label;
+  const source = new TextEncoder().encode('cf-monitor:' + (row.id ?? index));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', source));
+  const uuid = Array.from(digest.slice(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+  return normalizeNodeMetrics({ name, uuid }, {
+    online: hasHeartbeat && Date.now() - last < 300000,
+    updated_at: hasHeartbeat ? new Date(last).toISOString() : null,
+    uptime: hasHeartbeat && boot > 0 && boot <= last ? Math.floor((last - boot) / 1000) : 0,
+    cpu: nonnegative(row.cpu),
+    load: nonnegative(String(row.load_avg ?? '').trim().split(/\s+/)[0]),
+    ram: { total: mib(row.ram_total), used: mib(row.ram_used) },
+    disk: { total: mib(row.disk_total), used: mib(row.disk_used) },
+    network: {
+      up: nonnegative(row.net_out_speed), down: nonnegative(row.net_in_speed),
+      totalUp: nonnegative(row.net_tx), totalDown: nonnegative(row.net_rx),
+    },
+  });
+}
+
 async function fetchViaGenericJson(baseUrl, headers) {
   const json = await fetchJsonWithTimeout(toHttpUrl(baseUrl), { method: 'GET', headers });
   const list = findNodeList(json);
   if (!list) {
     throw new Error('未在返回的 JSON 中找到节点列表（支持顶层数组，或 data / servers / nodes 等字段）');
+  }
+  // Match the configured endpoint even when a field disappears. Never fall back
+  // to generic ID/hostname mapping on this feed, or publish an unknown visibility.
+  if (toHttpUrl(baseUrl) === 'https://monitor.xibot.top/api/servers') {
+    const visible = list.filter(row => [0, '0', false, 'false'].includes(row?.is_hidden));
+    const nodes = await Promise.all(visible.slice(0, 200).map(normalizeCfMonitor));
+    return { nodes, protocol: 'json' };
   }
   return { nodes: list.slice(0, 200).map(genericToNormalized), protocol: 'json' };
 }

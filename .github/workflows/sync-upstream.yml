@@ -44,7 +44,7 @@ jobs:
           git diff --cached --exit-code --name-only -- .github/workflows web/src/lib/brand.js \
             web/public/tip-wx.webp web/public/tip-zfb.webp src/worker/vps.js \
             web/src/components/VpsTab.jsx web/src/styles/vps.css \
-            src/worker/daily.js web/public/60s tests/daily.test.mjs
+            src/worker/daily.js web/public/60s tests/daily.test.mjs tests/cf-monitor.test.mjs
 
           require_text() {
             git grep --cached -F -e "$2" -- "$1" >/dev/null
@@ -87,7 +87,7 @@ jobs:
           require_text vite.config.js "outDir: '../dist'"
           require_text src/worker/daily.js 'const ISSUE_LIMIT = 30;'
           require_text web/public/60s/index.html "fetch('/api/daily'"
-          node --test tests/daily.test.mjs
+          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
