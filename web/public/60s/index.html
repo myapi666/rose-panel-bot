@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fffefa">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>每日小报 · SoParse</title>
+<title>每日小报 · XiBot</title>
 <style id="style">
 *{box-sizing:border-box}
 .wrap{container-type:inline-size;width:100%}
@@ -93,7 +93,7 @@ dialog img{display:block;width:100%;height:auto}textarea{display:block;width:100
 <div><h1 class="headline">每天 <b>60s</b> 读懂世界</h1><div class="calendar"><time id="date"></time><i aria-hidden="true">❋</i><span id="lunar"></span></div></div><div class="week" id="week"></div></div>
 <ol class="items" id="news"></ol>
 <aside class="quote"><span id="tip"></span></aside>
-<div class="credit"><div>每日要闻<br/><span id="summary"></span></div><div><b>SoParse</b><span class="long">　每日小报</span><br/>bot.xibot.top</div></div></section></article>
+<div class="credit"><div>每日要闻<br/><span id="summary"></span></div><div><b>XiBot</b><span class="long">　每日小报</span><br/>bot.xibot.top</div></div></section></article>
 <nav class="tools" aria-label="小报操作" hidden>
 <div class="browse"><button id="prev" aria-label="上一期" title="上一期" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
 <label class="picker"><span id="selected" aria-hidden="true"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><select id="issues" aria-label="选择小报日期"></select></label>
@@ -165,7 +165,7 @@ save.onclick=async()=>{
       openOutput(true);
     }else{
       const a=document.createElement('a');
-      a.download='SoParse-每日小报-'+current+'.png';
+      a.download='XiBot-每日小报-'+current+'.png';
       a.href=png;
       a.click();
     }
@@ -199,7 +199,7 @@ function show(d){
   $('.calendar i').hidden=!moon;
   const clock=d.updated?.match(/\b\d{2}:\d{2}\b/)?.[0];
   $('#summary').textContent='共 '+d.news.length+' 条新闻'+(clock?' · '+clock+' 更新':'');
-  document.title=day.textContent+' 每日小报 · SoParse';
+  document.title=day.textContent+' 每日小报 · XiBot';
   $('#news').replaceChildren(...d.news.map((line,i)=>{
     const e=document.createElement('li'), num=document.createElement('small'), s=document.createElement('span');
     num.textContent=i+1;
@@ -218,7 +218,7 @@ function show(d){
   issues.replaceChildren(...options);
   issues.setAttribute('aria-label','选择日期，最近 '+d.limit+' 期');
   $('#selected').textContent=current===latest?'近 '+d.limit+' 期':short(current);
-  text=['SoParse · 每日小报',day.textContent+' '+weekday(current),'',
+  text=['XiBot · 每日小报',day.textContent+' '+weekday(current),'',
     ...d.news.map((line,i)=>(i+1)+'. '+line),
     d.tip?'\n今日微语 · '+d.tip:'','https://bot.xibot.top/60s/?date='+current].join('\n');
   box.hidden=false;

@@ -70,7 +70,7 @@ import { isSupportSite, openSiteWithTelegramSupport } from './lib/support.js';
 import { useMusicPlayer } from './lib/useMusicPlayer.js';
 import { resolvePanelTracks } from './lib/panelMusic.js';
 
-const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v3:';
+const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v4:';
 const THEME_MODE_STORAGE_KEY = 'rose_panel_theme_mode';
 const DEFAULT_NAV_ORDER = ['profile', 'sites', 'probe', 'visitors', 'leaderboard'];
 

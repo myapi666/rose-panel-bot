@@ -68,8 +68,10 @@ jobs:
           require_text web/src/components/TicketTab.jsx 'meuxi-card.png'
           require_text web/src/lib/sharePoster.js 'ctx.fillText(BRAND_SIGNATURE,'
           require_text web/src/lib/sharePoster.js 'meuxi-card.png'
+          require_text web/src/lib/brand.js "export const BRAND_NAME = 'XiBot';"
+          require_text web/index.html '<title>XiBot</title>'
           require_text web/src/lib/brand.js 'Made with Meuxi 🌹'
-          require_text web/src/App.jsx "const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v3:';"
+          require_text web/src/App.jsx "const BOOT_CACHE_PREFIX = 'rose_panel_boot_meuxi_v4:';"
           require_text web/src/components/WhatsNewModal.jsx "const REPO_URL = 'https://github.com/myapi666/rose-panel-bot';"
           require_text web/src/components/WhatsNewModal.jsx 'DEPLOY_GUIDE_URL = `${REPO_URL}/blob/main/README.md#'
           require_text web/src/components/WhatsNewModal.jsx 'DEPLOY_GUIDE_URL_EN = `${REPO_URL}/blob/main/README_EN.md'
@@ -106,13 +108,14 @@ jobs:
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
           for value in 'displayName: BRAND_NAME' 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md' \
-            'name: BRAND_NAME' 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/' \
+            "name: 'SoParse'" 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/' \
             "id: 'site-60s'" '每日小报' 'https://bot.xibot.top/60s/' \
             "id: 'site-ai-support'" 'https://saas.xibot.top/chat'; do
             grep -F -- "$value" <<< "$defaults" >/dev/null
           done
           require_text "$config" 'CHAT_RETENTION_DAYS_OPTIONS = [0, 30, 180, 365]'
           require_text "$config" "saved?.profile?.displayName === 'RosePanel'"
+          require_text "$config" "saved?.profile?.displayName === 'SoParse'"
           require_text "$config" 'matchesLegacyExample(item, LEGACY_GITHUB)'
           require_text "$config" 'LEGACY_SITES.every((example, index) => matchesLegacyExample(saved.sites[index], example))'
 

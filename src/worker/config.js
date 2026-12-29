@@ -738,7 +738,7 @@ export const DEFAULT_CONFIG = {
   sites: [
     {
       id: 'site-blog',
-      name: BRAND_NAME,
+      name: 'SoParse',
       url: 'https://soparse.com/',
       description: '视频去水印与下载',
       category: '视频',
@@ -1345,7 +1345,9 @@ export async function loadPanelConfig(env) {
   const saved = await safeGetJSON(env.TOPIC_MAP, CONFIG_KV_KEY, null);
   const merged = mergeConfig(DEFAULT_CONFIG, saved);
 
-  if (saved?.profile?.displayName === 'RosePanel') merged.profile.displayName = BRAND_NAME;
+  if (saved?.profile?.displayName === 'RosePanel' || saved?.profile?.displayName === 'SoParse') {
+    merged.profile.displayName = BRAND_NAME;
+  }
   if (Array.isArray(saved?.profile?.socials)) {
     merged.profile.socials = saved.profile.socials.map((item) =>
       matchesLegacyExample(item, LEGACY_GITHUB) ? { ...DEFAULT_CONFIG.profile.socials[0] } : item

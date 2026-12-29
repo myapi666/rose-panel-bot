@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, Sparkles, Star, X } from 'lucide-react';
+import { BRAND_NAME } from '../lib/brand.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { haptic, openExternalUrl } from '../lib/telegram.js';
 
@@ -512,8 +513,8 @@ export function StarSupportBanner({ onDismiss = null, style = undefined }) {
         <Star size={16} fill="#F59E0B" color="#F59E0B" style={{ flexShrink: 0, marginTop: 1 }} />
         <span>
           {L(
-            '如果 SoParse 定制版帮到了你，欢迎在 GitHub 上给它点个 Star！',
-            'If the SoParse edition helps you, give it a star on GitHub!'
+            `如果 ${BRAND_NAME} 帮到了你，欢迎在 GitHub 上给它点个 Star！`,
+            `If ${BRAND_NAME} helps you, give it a star on GitHub!`
           )}
         </span>
       </div>

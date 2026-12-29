@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
-import { BRAND_SIGNATURE } from '../lib/brand.js';
+import { BRAND_NAME, BRAND_SIGNATURE } from '../lib/brand.js';
 import {
   COMMENT_PRESETS,
   CommentSignatureCard,
@@ -1547,7 +1547,7 @@ export default function SettingsDrawer({
             }));
             onPreviewAppearance?.({ comment: nextCm });
           };
-          const commentFallbackName = String(draft.profile?.displayName || 'SoParse').trim() || 'SoParse';
+          const commentFallbackName = String(draft.profile?.displayName || BRAND_NAME).trim() || BRAND_NAME;
           const themeMeta = getThemePresetMeta(themePreset);
           const dockMeta = getDockStyleMeta(dockStyle);
           const petMeta = getPetSpeciesMeta(petSpecies);
@@ -5659,7 +5659,7 @@ export default function SettingsDrawer({
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                       <span className="row-title" style={{ fontSize: 15 }}>
-                        SoParse {currentVerLabel}
+                        {BRAND_NAME} {currentVerLabel}
                       </span>
                       <span
                         className={`pill ${updateInfo?.hasUpdate ? 'rose' : ''}`}

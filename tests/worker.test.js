@@ -4838,7 +4838,7 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>SoParse · 个人面板</title></head><body><div id="root"></div></body></html>',
+            '<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>XiBot</title></head><body><div id="root"></div></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },
@@ -4846,6 +4846,21 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
       ...extra,
     });
   }
+
+  it('shows XiBot in the page title, social preview, splash and public card for the former default', async () => {
+    const kv = createMemoryKV();
+    await kv.put('config:panel', JSON.stringify({ profile: { displayName: 'SoParse' } }));
+    const put = vi.spyOn(kv, 'put');
+    const env = createHtmlAssetsEnv(kv);
+    const html = await (await worker.fetch(new Request('https://bot.xibot.top/'), env)).text();
+    expect(html).toContain('<title>XiBot</title>');
+    expect(html).toContain('<meta property="og:site_name" content="XiBot" />');
+    expect(html).toContain('<meta property="og:title" content="XiBot" />');
+    expect(html).toContain('"displayName":"XiBot"');
+    const config = await loadPanelConfig(env);
+    expect(sanitizePublicConfig(config, env, false).profile.displayName).toBe('XiBot');
+    expect(put).not.toHaveBeenCalled();
+  });
 
   it('injects OG meta tags, single <title>, and truncates og:description to 160 chars', async () => {
     const kv = createMemoryKV();
@@ -4863,13 +4878,13 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    expect(BRAND_NAME).toBe('SoParse');
+    expect(BRAND_NAME).toBe('XiBot');
     expect(BRAND_SIGNATURE).toBe('Made with Meuxi 🌹');
-    expect(html).toContain('<meta property="og:site_name" content="SoParse" />');
+    expect(html).toContain('<meta property="og:site_name" content="XiBot" />');
     expect(html).toContain('<meta property="og:type" content="profile" />');
     expect(html).toContain('<meta property="og:title" content="Rose Garden" />');
     expect(html).toContain('<meta name="twitter:card" content="summary" />');
-    expect(html).toContain('<title>Rose Garden · SoParse</title>');
+    expect(html).toContain('<title>Rose Garden · XiBot</title>');
 
     // Strictly one <title> tag in the rendered page
     const titles = html.match(/<title>[\s\S]*?<\/title>/gi) || [];
@@ -4904,7 +4919,7 @@ describe('Share card poster & Open Graph link preview (v1.8)', () => {
       '<meta property="og:description" content="Hi &quot;friends&quot; &amp; &lt;img src=x onerror=alert(2)&gt;" />'
     );
     expect(html).toContain(
-      '<title>Alice&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; · SoParse</title>'
+      '<title>Alice&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt; · XiBot</title>'
     );
   });
 
@@ -5530,7 +5545,7 @@ describe('Monthly unique visitor counter (v1.8)', () => {
   });
 });
 
-describe('SoParse defaults and saved examples', () => {
+describe('XiBot defaults and saved examples', () => {
   it('adds the Telegram contact to the public card with the previous default list', async () => {
     const kv = createMemoryKV();
     const env = makeEnv({ TOPIC_MAP: kv });
@@ -5565,10 +5580,10 @@ describe('SoParse defaults and saved examples', () => {
     category: '导航', icon: '🧭', badge: '直达', visibility: 'public',
   };
 
-  it('publishes four sites and the project GitHub link on a fresh install', async () => {
+  it('publishes five sites and the project GitHub link on a fresh install', async () => {
     const env = makeEnv({ TOPIC_MAP: createMemoryKV() });
     const cfg = await loadPanelConfig(env);
-    expect(cfg.profile.displayName).toBe('SoParse');
+    expect(cfg.profile.displayName).toBe('XiBot');
     expect(cfg.profile.socials[0]).toMatchObject({
       value: 'github.com/myapi666/rose-panel-bot', url: 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md',
     });
@@ -5589,7 +5604,7 @@ describe('SoParse defaults and saved examples', () => {
     const put = vi.spyOn(kv, 'put');
     const env = makeEnv({ TOPIC_MAP: kv });
     const cfg = await loadPanelConfig(env);
-    expect(cfg.profile.displayName).toBe('SoParse');
+    expect(cfg.profile.displayName).toBe('XiBot');
     expect(cfg.profile.socials).toEqual(DEFAULT_CONFIG.profile.socials);
     expect(cfg.sites).toEqual(DEFAULT_CONFIG.sites);
     expect(sanitizePublicConfig(cfg, env, false).profile.showPoweredBy).toBe(false);
@@ -9465,7 +9480,7 @@ describe('Theme presets & frosted glass dock style', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>SoParse</title></head><body></body></html>',
+            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>XiBot</title></head><body></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },
@@ -12361,7 +12376,7 @@ describe('Bilingual Panel Language (zh / en / auto)', () => {
       ASSETS: {
         async fetch() {
           return new Response(
-            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>SoParse</title></head><body></body></html>',
+            '<!DOCTYPE html><html><head><meta name="theme-color" content="#FAF4F5" /><title>XiBot</title></head><body></body></html>',
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
           );
         },
