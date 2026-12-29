@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: rose-panel-sync-main
@@ -17,12 +17,17 @@ jobs:
     if: github.repository == 'myapi666/rose-panel-bot' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      upstream: ${{ steps.verify.outputs.upstream }}
+      tree: ${{ steps.verify.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Sync main from the original fork parent
+        id: verify
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,7 +49,7 @@ jobs:
           git diff --cached --exit-code --name-only -- .github/workflows web/src/lib/brand.js \
             web/public/tip-wx.webp web/public/tip-zfb.webp web/public/music web/src/lib/panelMusic.js src/worker/vps.js \
             web/src/components/VpsTab.jsx web/src/styles/vps.css \
-            src/worker/daily.js web/public/60s tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs
+            src/worker/daily.js web/public/60s tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
 
           require_text() {
             git grep --cached -F -e "$2" -- "$1" >/dev/null
@@ -53,6 +58,7 @@ jobs:
           require_text "$settings" "const SUPPORT_AFDIAN_URL = 'https://ifdian.net/a/soparse';"
           require_text "$settings" "const SUPPORT_USDT_TRC20 = 'TUHt9QPmqkjDXn9CrLXgsxYKT8nwoxydBp';"
           require_text "$settings" 'className="support-pay-tabs" role="tablist"'
+          require_text "$settings" "{BRAND_SIGNATURE} · {L('感谢每一位开源同行者'"
           require_text "$settings" 'days: 30'
           require_text "$settings" 'https://soparse.com/donate'
           git grep --cached -E 'open[A-Za-z]*\(SUPPORT_AFDIAN_URL[,)]' -- "$settings" >/dev/null
@@ -96,7 +102,6 @@ jobs:
           require_text web/src/lib/support.js 'https://saas.xibot.top/telegram/support'
           require_text web/src/components/TicketTab.jsx 'telegramShareUrl(copyShareUrl)'
           if git grep --cached -F -e 'telegramShareUrl(item.url)' -- web/src/components/TicketTab.jsx; then exit 1; fi
-          node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
 
           config=src/worker/config.js
           defaults=$(git show ":$config" | sed -n '/^export const DEFAULT_CONFIG = {$/,/^  probe: {$/p')
@@ -130,7 +135,7 @@ jobs:
               test "$?" -eq 1
             fi
           }
-          reject_text 'Rose202_{1,2}bot|rosepanel-card\.png|Made with RosePanel|usdt-bep20\.png' \
+          reject_text 'Rose202_{1,2}bot|rosepanel-card\.png|Made with RosePanel|usdt-bep20\.png|Made with 🌹 by RosePanel' \
             web/src web/index.html "${docs[@]}"
           reject_text 'mango0114' web/src/components/TicketTab.jsx web/src/components/SitesTab.jsx \
             web/src/components/GetSameCardModal.jsx web/src/lib/sharePoster.js web/src/App.jsx web/index.html
@@ -147,6 +152,40 @@ jobs:
           done <<< "$matches"
 
           if git rev-parse --quiet --verify MERGE_HEAD >/dev/null; then
-            git commit --no-edit
-            git push origin HEAD:main
+            echo "upstream=$(git rev-parse MERGE_HEAD)" >> "$GITHUB_OUTPUT"
+            echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
           fi
+      - name: Test merged tree
+        run: node --test tests/daily.test.mjs tests/cf-monitor.test.mjs tests/panel-music.test.mjs tests/support-ticket.test.mjs
+
+  publish:
+    needs: sync
+    if: success() && needs.sync.outputs.upstream != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Publish verified merge
+        shell: bash
+        env:
+          UPSTREAM: ${{ needs.sync.outputs.upstream }}
+          TREE: ${{ needs.sync.outputs.tree }}
+          GIT_AUTHOR_NAME: 'github-actions[bot]'
+          GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
+          GIT_COMMITTER_NAME: 'github-actions[bot]'
+          GIT_COMMITTER_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com'
+        run: |
+          set -euo pipefail
+          [[ "$UPSTREAM" =~ ^[0-9a-f]{40}$ && "$TREE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags https://github.com/mango0114/rose-panel-bot.git main
+          test "$(git rev-parse FETCH_HEAD)" = "$UPSTREAM"
+          git merge --no-ff --no-commit FETCH_HEAD
+          test "$(git write-tree)" = "$TREE"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          git commit --no-edit
+          git push origin HEAD:main

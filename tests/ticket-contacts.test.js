@@ -5,7 +5,23 @@ import TicketTab from '../web/src/components/TicketTab.jsx';
 import { getMemberTicket } from '../src/worker/checkin.js';
 import { DEFAULT_CONFIG } from '../src/worker/config.js';
 import { getSiteUrl, openSiteWithTelegramSupport } from '../web/src/lib/support.js';
-import { openExternalUrl, telegramShareUrl } from '../web/src/lib/telegram.js';
+import { getLaunchTarget, openExternalUrl, telegramShareUrl } from '../web/src/lib/telegram.js';
+
+it('opens shared card links in the profile unless a tab is specified', () => {
+  vi.stubGlobal('window', { location: { search: '' }, Telegram: { WebApp: { initDataUnsafe: { start_param: 'src_link' } } } });
+  try {
+    expect(getLaunchTarget().tab).toBe('profile');
+    window.location.search = '?tab=vps';
+    expect(getLaunchTarget().tab).toBe('vps');
+    window.Telegram = undefined;
+    window.location.search = '?src=link';
+    expect(getLaunchTarget().tab).toBe('profile');
+    window.location.search = '?src=link&tab=vps';
+    expect(getLaunchTarget().tab).toBe('vps');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it('shows public contact links once in both the personal card and the signed-in community ticket', async () => {
   const community = { ...DEFAULT_CONFIG.community, enableCheckin: true };

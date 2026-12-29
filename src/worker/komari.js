@@ -1499,6 +1499,15 @@ const CF_MONITOR_LINES = [
   ['bd', '百度'],
 ];
 
+function isCfMonitorEndpoint(baseUrl) {
+  try {
+    const { origin, pathname } = new URL(toHttpUrl(baseUrl));
+    return origin + pathname.replace(/\/+$/, '') === CF_MONITOR_ENDPOINT;
+  } catch {
+    return false;
+  }
+}
+
 function readCfMonitorPing(row, key) {
   const ping = row['ping_' + key];
   const loss = row['loss_' + key];
@@ -1595,7 +1604,7 @@ async function fetchViaGenericJson(baseUrl, headers, _apiKey, options = {}) {
   }
   // Match the configured endpoint even when a field disappears. Never fall back
   // to generic ID/hostname mapping on this feed, or publish an unknown visibility.
-  if (toHttpUrl(baseUrl) === CF_MONITOR_ENDPOINT) {
+  if (isCfMonitorEndpoint(baseUrl)) {
     const visible = list.filter(row => [0, '0', false, 'false'].includes(row?.is_hidden)).slice(0, 200);
     const nodes = await Promise.all(visible.map(normalizeCfMonitor));
     const nowMs = Date.now();
@@ -1714,14 +1723,15 @@ export async function fetchProbeStatus(env, probeConfig, options = {}) {
   const providerId = resolveProbeProvider(probeConfig.provider);
   const provider = PROBE_PROVIDERS[providerId];
   const nowMs = Date.now();
-  const isCfMonitor = providerId === 'json' && toHttpUrl(baseUrl) === CF_MONITOR_ENDPOINT;
+  const isCfMonitor = providerId === 'json' && isCfMonitorEndpoint(baseUrl);
 
   // Read existing cache once: serves fast hits AND lets 15s metric refreshes reuse 5-min ping slots with 0 extra KV ops
   let cached = null;
   if (env.TOPIC_MAP) {
     try {
       const rawCached = await env.TOPIC_MAP.get(PROBE_CACHE_KEY, { type: 'json' });
-      if (rawCached && rawCached.sourceUrl === baseUrl && rawCached.provider === providerId) {
+      if (rawCached && rawCached.sourceUrl === baseUrl && rawCached.provider === providerId &&
+          (!isCfMonitor || rawCached.cfMonitorVersion === 1)) {
         cached = rawCached;
       }
     } catch {
@@ -1806,6 +1816,7 @@ export async function fetchProbeStatus(env, probeConfig, options = {}) {
         JSON.stringify({
           sourceUrl: baseUrl,
           provider: providerId,
+          ...(isCfMonitor ? { cfMonitorVersion: 1 } : {}),
           cachedAt: Date.now(),
           ...(nextSlotsByNode ? { slotsByNode: nextSlotsByNode, slotsFetchedAt: nextSlotsFetchedAt } : {}),
           payload,

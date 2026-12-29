@@ -430,7 +430,7 @@ function SupportRoseSection({ onToast }) {
       </div>
 
       <div className="support-footnote">
-        {L('Made with 🌹 by RosePanel · 感谢每一位开源同行者', 'Made with 🌹 by RosePanel · Thanks for being part of open source')}
+        {BRAND_SIGNATURE} · {L('感谢每一位开源同行者', 'Thanks for being part of open source')}
       </div>
     </div>
   );

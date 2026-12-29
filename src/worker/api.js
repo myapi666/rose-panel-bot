@@ -203,6 +203,11 @@ function collectConfiguredStickerFileIds(cfg) {
   return allowed;
 }
 
+function onBlockedCountError() {
+  console.warn('Failed to read blocked count');
+  return undefined;
+}
+
 export async function handleApiRequest(request, env, url, ctx = null) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
@@ -446,16 +451,16 @@ export async function handleApiRequest(request, env, url, ctx = null) {
     if (auth.isAdmin) {
       const [overview, spamCount, todaySpamCount, uniqueBlocked, status, monthlyStats] = await Promise.all([
         getVisitorOverview(env),
-        getBlockedSpamCount(env),
-        getBlockedSpamToday(env, config),
-        getBlockedUniqueCount(env),
+        getBlockedSpamCount(env).catch(onBlockedCountError),
+        getBlockedSpamToday(env, config).catch(onBlockedCountError),
+        getBlockedUniqueCount(env).catch(onBlockedCountError),
         loadAdminInboxStatus(env),
         getVisitStats(env, config),
       ]);
       visitorSummary = overview.stats;
       recentVisitors = overview.recent;
-      blockedSpamCount = spamCount;
-      blockedToday = todaySpamCount;
+      blockedSpamCount = spamCount ?? 0;
+      blockedToday = todaySpamCount ?? 0;
       blockedUniqueUsers = Number(uniqueBlocked?.uniqueUsers || 0);
       blockedUniqueUsersCapped = Boolean(uniqueBlocked?.capped);
       pendingReviewCount = Number(overview.stats?.pendingReview || 0);
@@ -593,9 +598,9 @@ export async function handleApiRequest(request, env, url, ctx = null) {
       const filter = url.searchParams.get('filter') || 'all';
       const [data, blockedSpamCount, blockedToday, uniqueBlocked, visitStats] = await Promise.all([
         listVisitors(env, { search, filter, limit: 80 }),
-        getBlockedSpamCount(env),
-        getBlockedSpamToday(env, config),
-        getBlockedUniqueCount(env),
+        getBlockedSpamCount(env).catch(onBlockedCountError),
+        getBlockedSpamToday(env, config).catch(onBlockedCountError),
+        getBlockedUniqueCount(env).catch(onBlockedCountError),
         getVisitStats(env, config),
       ]);
       return json({
@@ -603,8 +608,12 @@ export async function handleApiRequest(request, env, url, ctx = null) {
         ...data,
         blockedSpamCount,
         blockedToday,
-        blockedUniqueUsers: Number(uniqueBlocked?.uniqueUsers || 0),
-        blockedUniqueUsersCapped: Boolean(uniqueBlocked?.capped),
+        ...(uniqueBlocked
+          ? {
+              blockedUniqueUsers: Number(uniqueBlocked.uniqueUsers || 0),
+              blockedUniqueUsersCapped: Boolean(uniqueBlocked.capped),
+            }
+          : {}),
         visitStats,
       });
     }

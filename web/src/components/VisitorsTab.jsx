@@ -184,6 +184,7 @@ export default function VisitorsTab({
   const [filter, setFilter] = useState(() => initialFilter || 'all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState(null);
 
   // D1 full-history message search state (strictly disabled & hidden when d1Bound === false)
   // Defaults to last 30 days so LIKE scans stay bounded by `idx_messages_time`, and triggers only on
@@ -217,6 +218,7 @@ export default function VisitorsTab({
   const [drawerView, setDrawerView] = useState('profile');
   const [historyData, setHistoryData] = useState(EMPTY_HISTORY);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadingNewer, setLoadingNewer] = useState(false);
   const [highlightMsgId, setHighlightMsgId] = useState('');
@@ -246,6 +248,7 @@ export default function VisitorsTab({
   // scroll preservation intent, and whether the chat view is currently inspecting a historical `around` window.
   const activeUidRef = useRef('');
   const historySeqRef = useRef(0);
+  const historyLoadingSeqRef = useRef(0);
   const historyInFlightRef = useRef(0);
   const hasNewerRef = useRef(false);
   const historyStateRef = useRef(EMPTY_HISTORY);
@@ -305,9 +308,13 @@ export default function VisitorsTab({
       const params = new URLSearchParams();
       if (q) params.set('q', q);
       if (f && f !== 'all') params.set('filter', f);
-      const res = await apiRequest(`/api/admin/visitors?${params.toString()}`);
+      const res = await apiRequest(`/api/admin/visitors?${params.toString()}`, {
+        timeoutMs: HISTORY_TIMEOUT_MS,
+      });
       if (seq !== listSeqRef.current) return;
-      setVisitors(res.items || []);
+      if (!Array.isArray(res.items)) throw new Error();
+      setListError(null);
+      setVisitors(res.items);
       setStats(res.stats || stats);
       if (Array.isArray(res.sourceStats)) {
         setSourceStats(res.sourceStats);
@@ -338,7 +345,10 @@ export default function VisitorsTab({
           typeof res.blockedUniqueUsersCapped === 'boolean' ? res.blockedUniqueUsersCapped : undefined,
       });
     } catch (err) {
-      if (seq === listSeqRef.current) onToast(err.message);
+      if (seq === listSeqRef.current) {
+        setVisitors([]);
+        setListError(err?.status || 'failed');
+      }
     } finally {
       if (seq === listSeqRef.current) setLoading(false);
     }
@@ -678,12 +688,17 @@ export default function VisitorsTab({
     const seq = ++historySeqRef.current;
     historyInFlightRef.current += 1;
     try {
-      if (!silent) setHistoryLoading(true);
+      if (!silent) {
+        historyLoadingSeqRef.current = seq;
+        setHistoryLoading(true);
+      }
       const res = await apiRequest(buildHistoryUrl(targetUid, { limit: HISTORY_PAGE_SIZE }), {
         timeoutMs: HISTORY_TIMEOUT_MS,
       });
       // Drop responses for a visitor the admin already switched away from, or superseded by a newer load/mutation
       if (seq !== historySeqRef.current || activeUidRef.current !== targetUid) return;
+      if (!Array.isArray(res.messages)) throw new Error();
+      setHistoryError(null);
 
       if (silent) {
         const el = chatStreamRef.current;
@@ -720,7 +735,7 @@ export default function VisitorsTab({
         setHistoryData({
           photos: res.photos || [],
           links: res.links || [],
-          messages: res.messages || [],
+          messages: res.messages,
           hasMore: Boolean(res.hasMore),
           hasNewer: false,
           oldestCursor: res.oldestCursor || null,
@@ -731,10 +746,14 @@ export default function VisitorsTab({
         setActiveVisitor(res.visitor);
       }
     } catch (err) {
-      if (!silent && seq === historySeqRef.current && activeUidRef.current === targetUid) onToast(err.message);
+      if (!silent && seq === historySeqRef.current && activeUidRef.current === targetUid) {
+        setHistoryError(err?.status || 'failed');
+      }
     } finally {
       historyInFlightRef.current -= 1;
-      if (!silent) setHistoryLoading(false);
+      if (seq === historyLoadingSeqRef.current && activeUidRef.current === targetUid) {
+        setHistoryLoading(false);
+      }
     }
   };
 
@@ -840,6 +859,8 @@ export default function VisitorsTab({
     setHighlightQuery(submittedMsgQuery || msgQuery.trim());
     setSelectedHitKey(`${targetUid}:${item.id}`);
     setHistoryData(EMPTY_HISTORY);
+    setHistoryError(null);
+    historyLoadingSeqRef.current = seq;
     setHistoryLoading(true);
     haptic('light');
 
@@ -849,6 +870,8 @@ export default function VisitorsTab({
         { timeoutMs: HISTORY_TIMEOUT_MS }
       );
       if (seq !== historySeqRef.current || activeUidRef.current !== targetUid) return;
+      if (!Array.isArray(res.messages)) throw new Error();
+      setHistoryError(null);
 
       if (res.visitor) {
         setActiveVisitor(res.visitor);
@@ -857,7 +880,7 @@ export default function VisitorsTab({
       setHistoryData({
         photos: res.photos || [],
         links: res.links || [],
-        messages: res.messages || [],
+        messages: res.messages,
         hasMore: Boolean(res.hasMore),
         hasNewer: Boolean(res.hasNewer),
         oldestCursor: res.oldestCursor || null,
@@ -877,10 +900,10 @@ export default function VisitorsTab({
       }
     } catch (err) {
       if (seq === historySeqRef.current && activeUidRef.current === targetUid) {
-        onToast(err.message || L('定位消息失败', 'Failed to locate message'));
+        setHistoryError(err?.status || 'failed');
       }
     } finally {
-      if (seq === historySeqRef.current) {
+      if (seq === historyLoadingSeqRef.current && activeUidRef.current === targetUid) {
         setHistoryLoading(false);
       }
     }
@@ -901,6 +924,9 @@ export default function VisitorsTab({
     setHighlightQuery('');
     setSelectedHitKey('');
     setHistoryData(EMPTY_HISTORY);
+    setHistoryError(null);
+    historyLoadingSeqRef.current = 0;
+    setHistoryLoading(false);
     haptic('light');
   };
 
@@ -1005,7 +1031,15 @@ export default function VisitorsTab({
 
   // Auto-clear `awaitingReply` as soon as the owner opens and views the visitor's latest messages in chat.
   useEffect(() => {
-    if (drawerView !== 'chat' || !activeVisitor?.userId || !activeVisitor.awaitingReply || historyData.hasNewer) {
+    if (
+      drawerView !== 'chat' ||
+      !activeVisitor?.userId ||
+      !activeVisitor.awaitingReply ||
+      historyLoading ||
+      historyError ||
+      historyData.messages.length === 0 ||
+      historyData.hasNewer
+    ) {
       return;
     }
     const uid = String(activeVisitor.userId);
@@ -1057,6 +1091,9 @@ export default function VisitorsTab({
     activeVisitor?.awaitingReply,
     activeVisitor?.last_seen_at,
     activeVisitor?.pendingReview?.length,
+    historyLoading,
+    historyError,
+    historyData.messages.length,
     historyData.hasNewer,
   ]);
 
@@ -1695,6 +1732,18 @@ export default function VisitorsTab({
     </>
   );
 
+  const renderLoadError = (status, title, retry) => (
+    <div className="card empty-state" role="alert">
+      <div>{title}</div>
+      {(status === 401 || status === 403) && (
+        <div style={{ marginTop: 6 }}>{L('请重新打开小程序', 'Please reopen the Mini App')}</div>
+      )}
+      <button type="button" className="btn btn-soft btn-sm" style={{ marginTop: 8 }} onClick={retry}>
+        {L('重试', 'Retry')}
+      </button>
+    </div>
+  );
+
   const masterList =
     d1Bound && searchMode === 'messages' ? (
       !msgHasSearched && !msgSearching ? (
@@ -1873,6 +1922,8 @@ export default function VisitorsTab({
         <RefreshCw size={20} className="spin" color="var(--accent)" />
         <div style={{ marginTop: 8 }}>{L('加载访客记录中…', 'Loading visitors…')}</div>
       </div>
+    ) : listError ? (
+      renderLoadError(listError, L('访客列表加载失败', 'Failed to load visitors'), () => loadList())
     ) : visitors.length === 0 ? (
       <div className="card empty-state">
         <div style={{ fontSize: 28, marginBottom: 8 }}>💬</div>
@@ -1952,12 +2003,19 @@ export default function VisitorsTab({
       </div>
     );
 
+  const historyErrorState = activeVisitor && historyError && !historyLoading && renderLoadError(
+    historyError,
+    L('历史记录加载失败', 'Failed to load history'),
+    () => loadVisitorHistory(activeVisitor.userId)
+  );
+
   const detailBody = activeVisitor ? (
     <>
 
             {/* SUB-VIEW 3: DIRECT IN-PANEL CHAT & MESSAGE LOG */}
             {drawerView === 'chat' && (
               <div className="chat-box">
+                {historyData.messages.length > 0 && historyErrorState}
                 <div className="chat-stream" ref={chatStreamRef} onScroll={handleChatScroll}>
                   {d1Bound && historyData.messages.length > 0 && (
                     <div className="chat-history-top">
@@ -1989,6 +2047,8 @@ export default function VisitorsTab({
                       <RefreshCw size={20} className="spin" color="var(--accent)" />
                       <div style={{ marginTop: 8 }}>{L('正在加载最近对话…', 'Loading recent chat…')}</div>
                     </div>
+                  ) : historyData.messages.length === 0 && historyErrorState ? (
+                    historyErrorState
                   ) : historyData.messages.length === 0 && !pendingReplies.some((p) => p.uid === String(activeVisitor.userId)) ? (
                     <div className="empty-state" style={{ margin: 'auto 0' }}>
                       <div style={{ fontSize: 26, marginBottom: 6 }}>💬</div>
@@ -2228,11 +2288,14 @@ export default function VisitorsTab({
                   ))}
                 </div>
 
-                {historyLoading ? (
+                {filteredPhotos.length > 0 && historyErrorState}
+                {historyLoading && filteredPhotos.length === 0 ? (
                   <div className="card empty-state">
                     <RefreshCw size={20} className="spin" color="var(--accent)" />
                     <div style={{ marginTop: 8 }}>{L('正在加载往来图片…', 'Loading photos…')}</div>
                   </div>
+                ) : filteredPhotos.length === 0 && historyErrorState ? (
+                  historyErrorState
                 ) : filteredPhotos.length === 0 ? (
                   <div className="card empty-state">
                     <div style={{ fontSize: 28, marginBottom: 8 }}>🖼️</div>
@@ -2286,11 +2349,14 @@ export default function VisitorsTab({
                   ))}
                 </div>
 
-                {historyLoading ? (
+                {filteredLinks.length > 0 && historyErrorState}
+                {historyLoading && filteredLinks.length === 0 ? (
                   <div className="card empty-state">
                     <RefreshCw size={20} className="spin" color="var(--accent)" />
                     <div style={{ marginTop: 8 }}>{L('正在加载往来链接…', 'Loading links…')}</div>
                   </div>
+                ) : filteredLinks.length === 0 && historyErrorState ? (
+                  historyErrorState
                 ) : filteredLinks.length === 0 ? (
                   <div className="card empty-state">
                     <div style={{ fontSize: 28, marginBottom: 8 }}>🔗</div>

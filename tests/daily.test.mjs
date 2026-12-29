@@ -56,6 +56,21 @@ test('invalid dates never reach upstream, and missing dates cannot be mislabeled
   assert.equal(requests, 2);
 });
 
+test('missing historical issues return the range while upstream failures return 502', async t => {
+  const responses = [
+    new Response(null, { status: 404 }),
+    new Response(null, { status: 410 }),
+    Response.json({ code: 404 }),
+    new Response(null, { status: 503 }),
+  ];
+  t.mock.method(globalThis, 'fetch', async url => url === feed ? issue('2024-04-01') : responses.shift());
+  for (const status of [404, 404, 404, 502]) {
+    const res = await call('?date=2024-03-30');
+    assert.equal(res.status, status);
+    if (status === 404) assert.equal((await res.json()).data.latest, '2024-04-01');
+  }
+});
+
 test('feed errors never leak or cache upstream responses', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response('unavailable', { status: 503 }));
   const failed = await call('');

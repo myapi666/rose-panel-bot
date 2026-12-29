@@ -88,8 +88,8 @@ export function getLaunchTarget() {
   if (queryTab) {
     return { tab: queryTab, visitorId, settings };
   }
-  // Share-poster QR code always opens the personal card regardless of custom navOrder
-  if (startParam === 'src_poster' || params.get('src') === 'poster') {
+  // Shared links and poster QR codes open the personal card regardless of custom navOrder
+  if (startParam === 'src_poster' || startParam === 'src_link' || params.get('src') === 'poster' || params.get('src') === 'link') {
     return { tab: 'profile', visitorId, settings };
   }
   return { tab: '', visitorId, settings };

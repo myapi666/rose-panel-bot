@@ -34,6 +34,7 @@ export async function apiRequest(path, requestOptions = {}) {
 
   // FormData must be passed through untouched so the browser sets the multipart boundary itself
   let res;
+  let data;
   try {
     res = await fetch(path, {
       ...options,
@@ -41,6 +42,10 @@ export async function apiRequest(path, requestOptions = {}) {
       ...(controller ? { signal: controller.signal } : {}),
       body:
         options.body && !isForm && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
+    });
+    data = await res.json().catch((err) => {
+      if (controller?.signal.aborted) throw err;
+      return null;
     });
   } catch (err) {
     if (controller?.signal.aborted) {
@@ -51,12 +56,16 @@ export async function apiRequest(path, requestOptions = {}) {
     if (timer) clearTimeout(timer);
   }
 
-  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    data = { ok: false, error: `HTTP ${res.status}` };
+  }
   if (!res.ok || data.ok === false) {
     const error = new Error(
-      data.error || (getCurrentLang() === 'en' ? `Request failed (${res.status})` : `请求失败 (${res.status})`)
+      (res.status < 500 && data.error) ||
+        (getCurrentLang() === 'en' ? `Request failed (${res.status})` : `请求失败 (${res.status})`)
     );
     error.code = data.code;
+    error.status = res.status;
     throw error;
   }
   return data;

@@ -1374,8 +1374,7 @@ export async function loadPanelConfig(env) {
   // Upgrade the previous default list without changing custom or intentionally empty lists.
   if (saved && !(Number(saved.profile?.socialsRev) >= SOCIALS_CONTACT_REV) &&
       Array.isArray(merged.profile.socials) && merged.profile.socials.length === 1 &&
-      merged.profile.socials[0]?.id === 'github' &&
-      merged.profile.socials[0]?.url === DEFAULT_CONFIG.profile.socials[0].url) {
+      matchesLegacyExample(merged.profile.socials[0], DEFAULT_CONFIG.profile.socials[0])) {
     merged.profile.socials = [...merged.profile.socials, { ...OWNER_TELEGRAM_SOCIAL }];
   }
   merged.profile.socialsRev = SOCIALS_CONTACT_REV;

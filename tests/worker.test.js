@@ -1131,6 +1131,34 @@ describe('Security hardening: webhook secret, /setup guard & DEV_PREVIEW scope',
     expect((await wrongRes.json()).ok).toBe(false);
   });
 
+  it('keeps admin visitor data available on blocked count errors and hides visitor query errors', async () => {
+    const kv = createMemoryKV();
+    const env = { ...baseEnv(), DEV_PREVIEW: 'true', TOPIC_MAP: kv };
+    delete env.DB;
+    await upsertVisitorProfile(env, { id: 30003, first_name: 'Clara' }, { threadId: 77 });
+
+    const get = kv.get.bind(kv);
+    let failingKey = 'stats:blocked_spam';
+    kv.get = async (key, opts) => {
+      if (key === failingKey) throw new Error('private KV failure details');
+      return get(key, opts);
+    };
+    const headers = { 'X-Dev-Role': 'admin' };
+    const bootstrap = await worker.fetch(new Request('http://localhost:8787/api/bootstrap', { headers }), env);
+    expect(bootstrap.status).toBe(200);
+    expect(await bootstrap.json()).toMatchObject({ isAdmin: true, blockedSpamCount: 0 });
+
+    const visitorsUrl = 'http://localhost:8787/api/admin/visitors';
+    const visitors = await worker.fetch(new Request(visitorsUrl, { headers }), env);
+    expect(visitors.status).toBe(200);
+    expect((await visitors.json()).items.some((v) => v.userId === '30003')).toBe(true);
+
+    failingKey = 'visitors:migrated';
+    const failed = await worker.fetch(new Request(visitorsUrl, { headers }), env);
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({ ok: false, error: 'Internal Server Error' });
+  });
+
   it('ignores DEV_PREVIEW on public hosts and defaults localhost preview role to guest', async () => {
     const env = { ...baseEnv(), DEV_PREVIEW: 'true' };
     const publicAdmin = await worker.fetch(
@@ -5516,6 +5544,15 @@ describe('SoParse defaults and saved examples', () => {
     }
     await savePanelConfig(env, { profile: { socials } });
     expect((await loadPanelConfig(env)).profile.socials).toEqual(socials);
+  });
+
+  it('preserves a renamed GitHub contact and an empty list from socialsRev 1', async () => {
+    const kv = createMemoryKV();
+    const env = makeEnv({ TOPIC_MAP: kv });
+    for (const socials of [[{ ...DEFAULT_CONFIG.profile.socials[0], label: 'My GitHub' }], []]) {
+      await kv.put('config:panel', JSON.stringify({ profile: { socials, socialsRev: 1 } }));
+      expect((await loadPanelConfig(env)).profile.socials).toEqual(socials);
+    }
   });
 
   const github = { id: 'github', label: 'GitHub', value: 'github.com/mango0114', url: 'https://github.com/mango0114', icon: 'github' };

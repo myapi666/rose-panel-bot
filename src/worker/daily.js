@@ -19,8 +19,10 @@ async function getIssue(day, signal) {
   const response = await fetch(day ? FEED + '?date=' + day : FEED, {
     signal, redirect: 'manual', cache: 'no-store',
   });
+  if (day && (response.status === 404 || response.status === 410)) return null;
   if (!response.ok) throw new Error('Feed unavailable');
   const { code, data } = await response.json();
+  if (day && response.status === 200 && (code === 404 || code === 410)) return null;
   if (code !== 200 || !validDate(data?.date) || !Array.isArray(data.news) || !data.news.length) {
     throw new Error('Invalid feed');
   }
@@ -46,7 +48,7 @@ export async function handleDaily(url) {
 
     const issue = !date || date === latest ? current : await getIssue(date, controller.signal);
     // The feed may substitute yesterday when a requested day is missing.
-    if (date && issue.date !== date) return respond(404, range);
+    if (date && issue?.date !== date) return respond(404, range);
     const news = issue.news
       .map(item => typeof item === 'string' ? item : item?.title)
       .filter(title => typeof title === 'string' && title.trim());

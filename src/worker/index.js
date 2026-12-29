@@ -497,7 +497,7 @@ export default {
         return await handleApiRequest(request, env, url, ctx);
       } catch (err) {
         console.error('API error:', err);
-        return jsonResponse({ ok: false, error: err.message || 'Internal Server Error' }, 500);
+        return jsonResponse({ ok: false, error: 'Internal Server Error' }, 500);
       }
     }
 

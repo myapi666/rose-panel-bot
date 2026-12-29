@@ -120,6 +120,21 @@ test('the original cards get measured carrier latency and five-minute slots with
   const next = await get();
   assert.equal(counts.history, 1);
   assert.deepEqual(next.nodes[0].latency, first.nodes[0].latency);
+
+  delete cached.cfMonitorVersion;
+  await get();
+  assert.equal(counts.history, 2);
+  assert.equal(cached.cfMonitorVersion, 1);
+});
+
+test('monitor URL variants expose only public nodes without original IDs', async t => {
+  const data = await probe(t, [
+    { id: 'private-id', name: 'Alpha', is_hidden: 0 },
+    { id: 'private-hidden', name: 'Hidden', is_hidden: 1 },
+    { id: 'private-unknown', name: 'Unknown' },
+  ], 'https://Monitor.xibot.top:443/api/servers/?format=json');
+  assert.deepEqual(data.nodes.map(node => node.name), ['Alpha']);
+  assert.doesNotMatch(JSON.stringify(data), /private-/);
 });
 
 test('other JSON feeds keep their ratio and byte conventions', async t => {

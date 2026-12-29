@@ -116,4 +116,17 @@ test('Telegram menu migration verifies the new target and preserves custom butto
   await migratePanelMenu(bindings);
   assert.equal(marker, undefined);
   assert.equal(writes, 1);
+
+  cfg.pmBot.showChatMenuButton = true;
+  result = { type: 'commands' };
+  await migratePanelMenu(bindings);
+  assert.equal(marker, 'custom');
+  assert.equal(writes, 1);
+
+  marker = undefined;
+  result = { type: 'default' };
+  await migratePanelMenu(bindings);
+  assert.equal(result.web_app.url, origin + '/');
+  assert.equal(marker, 'enabled');
+  assert.equal(writes, 2);
 });

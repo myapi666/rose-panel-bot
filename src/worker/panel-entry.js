@@ -34,14 +34,15 @@ export async function migratePanelMenu(env) {
   const correct = (button) => button?.type === 'web_app' && button.web_app?.url === desired.web_app.url;
   let state = 'verified';
   if (!correct(current)) {
-    const oldUrl = current?.web_app?.url;
-    if (oldUrl && !/^https:\/\/rose-panel-bot\.[a-z0-9-]+\.workers\.dev\/?$/i.test(oldUrl)) {
+    if (!current?.type) throw new Error('Missing menu button type');
+    const legacy = current.type === 'web_app' && /^https:\/\/rose-panel-bot\.[a-z0-9-]+\.workers\.dev\/?$/i.test(current.web_app?.url);
+    if (current.type !== 'default' && !legacy) {
       await env.TOPIC_MAP.put(MENU_REV, 'custom');
       return;
     }
     await tgCall(env, 'setChatMenuButton', { menu_button: desired });
     if (!correct(await read())) throw new Error('Menu verification failed');
-    state = oldUrl ? 'updated-legacy' : 'enabled';
+    state = legacy ? 'updated-legacy' : 'enabled';
   }
   await env.TOPIC_MAP.put(MENU_REV, state);
 }
