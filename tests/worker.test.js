@@ -1672,7 +1672,7 @@ describe('Privacy-safe 3-way owner/bot card avatar proxy (/api/avatar/owner)', (
         return new Response(JSON.stringify({ ok: true, result: { file_path: 'photos/a.jpg' } }), { status: 200 });
       }
       if (u.includes('/file/bot')) {
-        return new Response('fake-jpeg-bytes', { status: 200, headers: { 'Content-Type': 'image/jpeg' } });
+        return new Response('fake-jpeg-bytes', { status: 200, headers: { 'Content-Type': 'application/octet-stream' } });
       }
       throw new Error(`Unexpected fetch: ${u}`);
     });
@@ -1687,6 +1687,9 @@ describe('Privacy-safe 3-way owner/bot card avatar proxy (/api/avatar/owner)', (
       await savePanelConfig(env, { profile: { avatarMode: 'owner' } });
       const ownerRes = await worker.fetch(new Request('https://panel.test/api/avatar/owner'), env);
       expect(ownerRes.status).toBe(200);
+      expect(ownerRes.headers.get('Content-Type')).toBe('image/jpeg');
+      expect(ownerRes.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(await ownerRes.text()).toBe('fake-jpeg-bytes');
       expect(requestedUserIds.at(-1)).toBe(999888);
 
       // 3. Legacy config with avatarUrl and no avatarMode automatically preserves 'custom'
@@ -5592,8 +5595,35 @@ describe('XiBot defaults and saved examples', () => {
       ['site-nav', '探宝猫', 'https://so.soparse.com/', 'public'],
       ['site-vps', '蹲货喵', 'https://vps.meuxi.com/', 'public'],
       ['site-60s', '每日小报', 'https://bot.xibot.top/60s/', 'public'],
-      ['site-ai-support', 'AI 客服', 'https://saas.xibot.top/chat', 'public'],
+      ['site-ai-support', 'AI 客服', 'https://saas.xibot.top/telegram/support', 'public'],
     ]);
+  });
+
+  it('upgrades saved AI support defaults in bootstrap without changing custom sites or writing KV', async () => {
+    const kv = createMemoryKV();
+    const env = makeEnv({ TOPIC_MAP: kv });
+    const support = DEFAULT_CONFIG.sites.find((site) => site.id === 'site-ai-support');
+    expect(support.description).toBe('Telegram 小程序内点击即用，免登录。外部浏览器请按提示返回 Telegram。');
+    const legacy = { ...support, url: 'https://saas.xibot.top/chat' };
+    const other = { ...legacy, id: 'my-chat', description: '自定义站点' };
+    for (const description of [
+      '登录后使用独立 AI 助手。需要人工帮助时，请使用名片的联系入口。',
+      '在 Telegram 小程序内可直接使用 AI 客服。人工帮助请使用名片的联系入口。',
+    ]) {
+      const saved = JSON.stringify({ sites: [other, { ...legacy, description }] });
+      await kv.put('config:panel', saved);
+      const res = await worker.fetch(new Request('https://panel.test/api/bootstrap'), env);
+      expect((await res.json()).config.sites).toEqual([other, support]);
+      expect(await kv.get('config:panel')).toBe(saved);
+    }
+    const privateSite = { ...legacy, description: '联系我', visibility: 'private' };
+    await kv.put('config:panel', JSON.stringify({ sites: [privateSite] }));
+    const cfg = await loadPanelConfig(env);
+    expect(cfg.sites).toEqual([{ ...privateSite, url: support.url }]);
+    expect(sanitizePublicConfig(cfg, env, false).sites).toEqual([]);
+    const custom = { ...privateSite, url: 'https://example.com/help' };
+    await kv.put('config:panel', JSON.stringify({ sites: [custom] }));
+    expect((await loadPanelConfig(env)).sites).toEqual([custom]);
   });
 
   it('replaces exact saved examples in memory and keeps the signature disabled', async () => {

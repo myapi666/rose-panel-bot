@@ -154,17 +154,20 @@ export async function handleAvatarProxy(env, userId) {
     const chosen = sizes[Math.min(1, sizes.length - 1)] || sizes[0];
     const fileInfo = await tgCall(env, 'getFile', { file_id: chosen.file_id });
     const filePath = fileInfo?.result?.file_path;
-    if (!filePath) {
+    // Telegram often serves profile photos as application/octet-stream.
+    const contentType = resolveWallpaperMimeType(filePath);
+    if (!contentType) {
       return new Response(null, { status: 404 });
     }
     const imgRes = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${filePath}`);
-    if (!imgRes.ok) {
+    if (!imgRes.ok || !imgRes.body) {
       return new Response(null, { status: 404 });
     }
     return new Response(imgRes.body, {
       status: 200,
       headers: {
-        'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=3600',
       },
     });

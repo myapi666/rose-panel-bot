@@ -102,6 +102,7 @@ jobs:
           require_text web/src/App.jsx "label: L('AI 客服', 'AI Support')"
           require_text web/src/components/SitesTab.jsx 'onOpenSite(site)'
           require_text web/src/lib/support.js 'https://saas.xibot.top/telegram/support'
+          require_text web/src/lib/support.js 'https://saas.xibot.top/chat'
           require_text web/src/components/TicketTab.jsx 'telegramShareUrl(copyShareUrl)'
           if git grep --cached -F -e 'telegramShareUrl(item.url)' -- web/src/components/TicketTab.jsx; then exit 1; fi
 
@@ -110,7 +111,7 @@ jobs:
           for value in 'displayName: BRAND_NAME' 'https://github.com/myapi666/rose-panel-bot/blob/main/README.md' \
             "name: 'SoParse'" 'https://soparse.com/' '探宝猫' 'https://so.soparse.com/' '蹲货喵' 'https://vps.meuxi.com/' \
             "id: 'site-60s'" '每日小报' 'https://bot.xibot.top/60s/' \
-            "id: 'site-ai-support'" 'https://saas.xibot.top/chat'; do
+            "id: 'site-ai-support'" 'https://saas.xibot.top/telegram/support' 'Telegram 小程序内点击即用，免登录。外部浏览器请按提示返回 Telegram。'; do
             grep -F -- "$value" <<< "$defaults" >/dev/null
           done
           require_text "$config" 'CHAT_RETENTION_DAYS_OPTIONS = [0, 30, 180, 365]'
@@ -118,6 +119,7 @@ jobs:
           require_text "$config" "saved?.profile?.displayName === 'SoParse'"
           require_text "$config" 'matchesLegacyExample(item, LEGACY_GITHUB)'
           require_text "$config" 'LEGACY_SITES.every((example, index) => matchesLegacyExample(saved.sites[index], example))'
+          require_text "$config" 'LEGACY_SUPPORT_DESCRIPTIONS.includes(site.description)'
 
           readmes=(README.md README_EN.md README_ZH_TW.md)
           for readme in "${readmes[@]}"; do

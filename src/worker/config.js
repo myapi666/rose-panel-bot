@@ -779,8 +779,8 @@ export const DEFAULT_CONFIG = {
     {
       id: 'site-ai-support',
       name: 'AI 客服',
-      url: 'https://saas.xibot.top/chat',
-      description: '在 Telegram 小程序内可直接使用 AI 客服。人工帮助请使用名片的联系入口。',
+      url: 'https://saas.xibot.top/telegram/support',
+      description: 'Telegram 小程序内点击即用，免登录。外部浏览器请按提示返回 Telegram。',
       category: '客服',
       icon: '💬',
       badge: 'AI',
@@ -923,12 +923,22 @@ export function hasValidKeywords(keywords = '') {
     .some((k) => k.trim().length > 0);
 }
 
+const DEFAULT_SUPPORT_SITE = DEFAULT_CONFIG.sites.find((site) => site.id === 'site-ai-support');
+const LEGACY_SUPPORT_DESCRIPTIONS = [
+  '登录后使用独立 AI 助手。需要人工帮助时，请使用名片的联系入口。',
+  '在 Telegram 小程序内可直接使用 AI 客服。人工帮助请使用名片的联系入口。',
+];
+
 export function normalizeSite(site = {}, idx = 0) {
+  // Saved site lists override defaults. Upgrade only the built-in support entry.
+  const isSupport = site.id === DEFAULT_SUPPORT_SITE.id &&
+    (site.url === 'https://saas.xibot.top/chat' || site.url === DEFAULT_SUPPORT_SITE.url);
   return {
     id: String(site.id || `site-${Date.now()}-${idx}`),
     name: String(site.name || '未命名站点'),
-    url: String(site.url || ''),
-    description: String(site.description || ''),
+    url: isSupport ? DEFAULT_SUPPORT_SITE.url : String(site.url || ''),
+    description: isSupport && LEGACY_SUPPORT_DESCRIPTIONS.includes(site.description)
+      ? DEFAULT_SUPPORT_SITE.description : String(site.description || ''),
     category: String(site.category || '常用'),
     icon: String(site.icon || '🌐'),
     badge: String(site.badge || ''),
